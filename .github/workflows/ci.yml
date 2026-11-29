@@ -1,0 +1,68 @@
+name: Build and verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  core:
+    name: Core safety tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run --project tests/Win11Cleaner.Tests -c Release
+
+  windows:
+    name: Windows build, integration and UI
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build all projects
+        run: dotnet build Win11Cleaner.slnx -c Release
+      - name: Run core safety tests on Windows
+        run: dotnet run --project tests/Win11Cleaner.Tests -c Release --no-build
+      - name: Run native integration tests
+        run: dotnet run --project tests/Win11Cleaner.Windows.Tests -c Release --no-build
+      - name: Render and inspect native UI
+        shell: pwsh
+        run: |
+          $app = Resolve-Path 'src/Win11Cleaner.App/bin/Release/net10.0-windows/Win11Cleaner.exe'
+          $output = Join-Path $PWD 'artifacts/ui'
+          $process = Start-Process -FilePath $app -ArgumentList @('--smoke-test', $output) -PassThru
+          if (-not $process.WaitForExit(90000)) {
+            $process.Kill()
+            throw 'UI smoke test timed out.'
+          }
+          if ($process.ExitCode -ne 0) {
+            if (Test-Path "$output/smoke-failure.txt") { Get-Content "$output/smoke-failure.txt" }
+            throw "UI smoke test failed: $($process.ExitCode)"
+          }
+          Get-Content "$output/smoke-result.txt"
+      - name: Save UI verification
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: native-ui-${{ github.sha }}
+          path: artifacts/ui
+          if-no-files-found: warn

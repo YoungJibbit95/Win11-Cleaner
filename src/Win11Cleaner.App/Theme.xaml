@@ -38,7 +38,8 @@
     </Style>
 
     <Style TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <!-- Inherit foreground so text inside a primary or disabled control uses
+             that control's color instead of the window's primary text color. -->
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
     </Style>
     <Style x:Key="PageTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
@@ -97,6 +98,7 @@
                                 CornerRadius="8" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"
                                               RecognizesAccessKey="True" />
                         </Border>
                         <Border x:Name="Hover" Background="#18FFFFFF" Opacity="0"
@@ -110,7 +112,10 @@
                             <Setter Property="Opacity" Value="0.8" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.45" />
+                            <Setter Property="Background" Value="{DynamicResource RaisedBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+                            <Setter TargetName="Hover" Property="Opacity" Value="0" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -285,6 +290,164 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- Retain native scrolling mechanics: PART_Track owns viewport sizing and
+         thumb dragging; line/page buttons route the standard ScrollBar commands. -->
+    <Style x:Key="ScrollLineButton" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <Border x:Name="LineSurface" Background="{TemplateBinding Background}" CornerRadius="4">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="LineSurface" Property="Background" Value="{DynamicResource RaisedBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="ScrollPageButton" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <Border Background="{TemplateBinding Background}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="ScrollThumb" TargetType="Thumb">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Background" Value="{DynamicResource MutedTextBrush}" />
+        <Setter Property="MinHeight" Value="24" />
+        <Setter Property="MinWidth" Value="16" />
+        <Setter Property="Padding" Value="4,2" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Thumb">
+                    <Grid Background="Transparent">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4" Margin="{TemplateBinding Padding}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource SecondaryTextBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource TextBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Background" Value="{DynamicResource BorderBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="ScrollBar">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="Width" Value="16" />
+        <Setter Property="MinWidth" Value="16" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollBar">
+                    <Grid Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
+                        <Grid.RowDefinitions>
+                            <RowDefinition x:Name="TopRow" Height="16" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition x:Name="BottomRow" Height="16" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition x:Name="LeftColumn" Width="0" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition x:Name="RightColumn" Width="0" />
+                        </Grid.ColumnDefinitions>
+                        <RepeatButton x:Name="LineDecrease" Grid.Row="0" Grid.Column="1" Style="{StaticResource ScrollLineButton}"
+                                      Command="{x:Static ScrollBar.LineUpCommand}"
+                                      CommandTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}">
+                            <Path x:Name="DecreaseArrow" Width="8" Height="4" Stretch="Uniform" Data="M0,4 L4,0 L8,4"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RepeatButton}}"
+                                  StrokeThickness="1.5" StrokeLineJoin="Round" RenderTransformOrigin="0.5,0.5" />
+                        </RepeatButton>
+                        <Track x:Name="PART_Track" Grid.Row="1" Grid.Column="1" IsDirectionReversed="True"
+                               Orientation="{TemplateBinding Orientation}" Minimum="{TemplateBinding Minimum}"
+                               Maximum="{TemplateBinding Maximum}" ViewportSize="{TemplateBinding ViewportSize}"
+                               Value="{Binding Value, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton x:Name="PageDecrease" Style="{StaticResource ScrollPageButton}"
+                                              Command="{x:Static ScrollBar.PageUpCommand}"
+                                              CommandTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}" />
+                            </Track.DecreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb x:Name="ScrollingThumb" Style="{StaticResource ScrollThumb}" />
+                            </Track.Thumb>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton x:Name="PageIncrease" Style="{StaticResource ScrollPageButton}"
+                                              Command="{x:Static ScrollBar.PageDownCommand}"
+                                              CommandTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}" />
+                            </Track.IncreaseRepeatButton>
+                        </Track>
+                        <RepeatButton x:Name="LineIncrease" Grid.Row="2" Grid.Column="1" Style="{StaticResource ScrollLineButton}"
+                                      Command="{x:Static ScrollBar.LineDownCommand}"
+                                      CommandTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}">
+                            <Path x:Name="IncreaseArrow" Width="8" Height="4" Stretch="Uniform" Data="M0,0 L4,4 L8,0"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RepeatButton}}"
+                                  StrokeThickness="1.5" StrokeLineJoin="Round" RenderTransformOrigin="0.5,0.5" />
+                        </RepeatButton>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Orientation" Value="Horizontal">
+                            <Setter TargetName="TopRow" Property="Height" Value="0" />
+                            <Setter TargetName="BottomRow" Property="Height" Value="0" />
+                            <Setter TargetName="LeftColumn" Property="Width" Value="16" />
+                            <Setter TargetName="RightColumn" Property="Width" Value="16" />
+                            <Setter TargetName="LineDecrease" Property="Grid.Row" Value="1" />
+                            <Setter TargetName="LineDecrease" Property="Grid.Column" Value="0" />
+                            <Setter TargetName="LineDecrease" Property="Command" Value="{x:Static ScrollBar.LineLeftCommand}" />
+                            <Setter TargetName="LineIncrease" Property="Grid.Row" Value="1" />
+                            <Setter TargetName="LineIncrease" Property="Grid.Column" Value="2" />
+                            <Setter TargetName="LineIncrease" Property="Command" Value="{x:Static ScrollBar.LineRightCommand}" />
+                            <Setter TargetName="PageDecrease" Property="Command" Value="{x:Static ScrollBar.PageLeftCommand}" />
+                            <Setter TargetName="PageIncrease" Property="Command" Value="{x:Static ScrollBar.PageRightCommand}" />
+                            <Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False" />
+                            <Setter TargetName="ScrollingThumb" Property="MinHeight" Value="16" />
+                            <Setter TargetName="ScrollingThumb" Property="MinWidth" Value="24" />
+                            <Setter TargetName="ScrollingThumb" Property="Padding" Value="2,4" />
+                            <Setter TargetName="DecreaseArrow" Property="RenderTransform">
+                                <Setter.Value><RotateTransform Angle="-90" /></Setter.Value>
+                            </Setter>
+                            <Setter TargetName="IncreaseArrow" Property="RenderTransform">
+                                <Setter.Value><RotateTransform Angle="-90" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="Orientation" Value="Horizontal">
+                <Setter Property="Width" Value="Auto" />
+                <Setter Property="Height" Value="16" />
+                <Setter Property="MinWidth" Value="40" />
+                <Setter Property="MinHeight" Value="16" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <Style TargetType="DataGrid">

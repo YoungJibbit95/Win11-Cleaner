@@ -177,6 +177,7 @@ public static class CleanupTests
         var moved = fixture.Track(fixture.Root + "-moved");
         Directory.Move(fixture.Root, moved);
         CreateJunction(fixture.Root, outside.Root);
+        fixture.TrackJunction(fixture.Root);
         var result = await service.ExecuteAsync(plan);
         Equal(0, result.DeletedCount);
         Equal(1, result.SkippedCount);
@@ -194,6 +195,7 @@ public static class CleanupTests
         var plan = await Prepare(service);
         File.Delete(path);
         CreateJunction(path, outside.Root);
+        fixture.TrackJunction(path);
         var result = await service.ExecuteAsync(plan);
         Equal(0, result.DeletedCount);
         Equal(1, result.SkippedCount);
@@ -453,6 +455,10 @@ public static class CleanupTests
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CreateHardLinkW(string newFileName, string existingFileName, nint securityAttributes);
 
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool RemoveDirectoryW(string path);
+
     private sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
     {
         public void Report(T value) => report(value);
@@ -472,6 +478,7 @@ public static class CleanupTests
     private sealed class Fixture : IDisposable
     {
         private readonly List<string> _extraPaths = [];
+        private readonly List<string> _junctions = [];
         public string Root { get; }
         public CleanupTarget Target => new("fixture", "Isolierte Testdateien", "Test", Root, TimeSpan.FromDays(7));
         public Fixture()
@@ -489,6 +496,7 @@ public static class CleanupTests
         }
         public NativeCleanupService Service(TimeProvider? clock = null) => new([Target], clock ?? TimeProvider.System);
         public string Track(string path) { _extraPaths.Add(path); return path; }
+        public void TrackJunction(string path) => _junctions.Add(path);
 
         public string CreateFile(string relativePath, string contents, int daysOld = 10, int? createdDaysOld = null)
         {
@@ -502,6 +510,15 @@ public static class CleanupTests
 
         public void Dispose()
         {
+            // Unlink the junction itself even when its target no longer exists.
+            // Managed recursive deletion can reject a dangling reparse-point leaf.
+            for (var index = _junctions.Count - 1; index >= 0; index--)
+            {
+                if (RemoveDirectoryW(_junctions[index])) continue;
+                var error = Marshal.GetLastWin32Error();
+                if (error is not (2 or 3))
+                    throw new IOException($"Could not remove test junction (Windows error {error}).");
+            }
             foreach (var path in new[] { Root }.Concat(_extraPaths))
             {
                 try

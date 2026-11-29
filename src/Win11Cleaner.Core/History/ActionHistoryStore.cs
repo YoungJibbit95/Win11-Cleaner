@@ -41,7 +41,7 @@ public sealed class ActionHistoryStore
         {
             using var lease = HistoryFileSystem.OpenDirectory(directory, create: false);
             if (!lease.Exists) return Array.Empty<HistoryEntry>();
-            return await ReadAsync(cancellationToken).ConfigureAwait(false);
+            return await ReadAsync(lease, cancellationToken).ConfigureAwait(false);
         }
         finally { gate.Release(); }
     }
@@ -55,7 +55,7 @@ public sealed class ActionHistoryStore
         try
         {
             using var lease = HistoryFileSystem.OpenDirectory(directory, create: true);
-            var entries = (await ReadAsync(cancellationToken).ConfigureAwait(false))
+            var entries = (await ReadAsync(lease, cancellationToken).ConfigureAwait(false))
                 .Where(existing => existing.Id != snapshot.Id)
                 .OrderByDescending(existing => existing.StartedAt).ThenBy(existing => existing.Id)
                 .Take(MaximumEntries - 1).Append(snapshot)
@@ -73,7 +73,7 @@ public sealed class ActionHistoryStore
             if (bytes.Length > MaximumFileBytes)
                 throw new InvalidDataException("Der Verlaufseintrag überschreitet das Speicherlimit.");
             cancellationToken.ThrowIfCancellationRequested();
-            await HistoryFileSystem.WriteAtomicAsync(directory, FileName, bytes, cancellationToken).ConfigureAwait(false);
+            await HistoryFileSystem.WriteAtomicAsync(lease, FileName, bytes, cancellationToken).ConfigureAwait(false);
         }
         finally { gate.Release(); }
     }
@@ -89,10 +89,10 @@ public sealed class ActionHistoryStore
         return Encoding.UTF8.GetString(bytes);
     }
 
-    private async Task<IReadOnlyList<HistoryEntry>> ReadAsync(CancellationToken cancellationToken)
+    private static async Task<IReadOnlyList<HistoryEntry>> ReadAsync(HistoryFileSystem.DirectoryLease lease, CancellationToken cancellationToken)
     {
         var bytes = await HistoryFileSystem.ReadBoundedAsync(
-            Path.Combine(directory, FileName), MaximumFileBytes, cancellationToken).ConfigureAwait(false);
+            lease, FileName, MaximumFileBytes, cancellationToken).ConfigureAwait(false);
         if (bytes is null) return Array.Empty<HistoryEntry>();
         cancellationToken.ThrowIfCancellationRequested();
         try

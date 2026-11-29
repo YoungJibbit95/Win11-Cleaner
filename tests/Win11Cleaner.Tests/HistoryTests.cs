@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Win32.SafeHandles;
 using Win11Cleaner.Core.History;
 using static Win11Cleaner.Tests.TestSuite;
 
@@ -33,8 +34,13 @@ public static class HistoryTests
         suite.Add("history cancellation preserves a complete journal and removes its temporary file", CancellationAtomicity);
         suite.Add("history serializes concurrent callers without losing entries", ConcurrentUpserts);
         suite.Add("history export rejects duplicate ids", DuplicateIds);
+        suite.Add("history relative operations reject path components", RelativeNamesOnly);
         if (OperatingSystem.IsWindows())
+        {
             suite.Add("history failed native replacement preserves the journal and removes the temp file", FailedReplacement);
+            suite.Add("history held directory cannot be renamed and supports relative atomic writes", HeldDirectory);
+            suite.Add("history detects in-place junction mutation before accessing another journal", MetadataReparse);
+        }
     }
 
     private static HistoryEntry Entry(int index = 0) => new(
@@ -347,18 +353,86 @@ public static class HistoryTests
         finally { File.SetAttributes(fixture.HistoryFile, FileAttributes.Normal); }
     }
 
+    private static async Task RelativeNamesOnly()
+    {
+        using var fixture = new Fixture();
+        using var lease = HistoryFileSystem.OpenDirectory(fixture.Root, create: false);
+        await ThrowsAsync<ArgumentException>(() => HistoryFileSystem.WriteAtomicAsync(
+            lease, "../outside.json", [], CancellationToken.None));
+        await ThrowsAsync<ArgumentException>(() => HistoryFileSystem.ReadBoundedAsync(
+            lease, Path.Combine(fixture.Root, "history.json"), 1024, CancellationToken.None));
+        Equal(0, Directory.GetFiles(fixture.Root).Length);
+    }
+
+    private static async Task HeldDirectory()
+    {
+        using var fixture = new Fixture();
+        using var lease = HistoryFileSystem.OpenDirectory(fixture.Root, create: false);
+        Throws<IOException>(() => Directory.Move(fixture.Root, fixture.Root + "-moved"));
+        var data = Encoding.UTF8.GetBytes(ActionHistoryStore.ToJson([Entry()]));
+        await HistoryFileSystem.WriteAtomicAsync(lease, "history.json", data, CancellationToken.None);
+        var read = await HistoryFileSystem.ReadBoundedAsync(lease, "history.json", 1024 * 1024, CancellationToken.None);
+        Assert(read is not null && data.SequenceEqual(read));
+        Assert(!Directory.Exists(fixture.Root + "-moved"));
+    }
+
+    private static async Task MetadataReparse()
+    {
+        using var fixture = new Fixture();
+        using var outside = new Fixture();
+        var original = ActionHistoryStore.ToJson([Entry()]);
+        await File.WriteAllTextAsync(outside.HistoryFile, original);
+        var journalDirectory = Path.Combine(fixture.Root, "journal");
+        Directory.CreateDirectory(journalDirectory);
+        using var lease = HistoryFileSystem.OpenDirectory(journalDirectory, create: false);
+
+        // Sharing restrictions do not reliably prevent attribute-only metadata mutation.
+        // Exercise that case directly, rather than assuming the directory is frozen.
+        SetJunction(journalDirectory, outside.Root);
+        fixture.TrackDirectoryLink(journalDirectory);
+        await ThrowsAsync<IOException>(() => HistoryFileSystem.ReadBoundedAsync(
+            lease, "history.json", 1024 * 1024, CancellationToken.None));
+        await ThrowsAsync<IOException>(() => HistoryFileSystem.WriteAtomicAsync(
+            lease, "history.json", Encoding.UTF8.GetBytes("must not escape"), CancellationToken.None));
+        Equal(original, await File.ReadAllTextAsync(outside.HistoryFile));
+        Equal(1, Directory.GetFiles(outside.Root).Length);
+    }
+
+    private static void SetJunction(string directory, string target)
+    {
+        using var handle = CreateFileW(@"\\?\" + directory, 0x100, 7, IntPtr.Zero,
+            3, 0x02000000 | 0x00200000, IntPtr.Zero); // FILE_WRITE_ATTRIBUTES only.
+        if (handle.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error());
+        var substitute = Encoding.Unicode.GetBytes(@"\??\" + target);
+        var display = Encoding.Unicode.GetBytes(target);
+        var data = new byte[16 + substitute.Length + 2 + display.Length + 2];
+        BitConverter.GetBytes(0xA0000003u).CopyTo(data, 0); // IO_REPARSE_TAG_MOUNT_POINT.
+        BitConverter.GetBytes(checked((ushort)(data.Length - 8))).CopyTo(data, 4);
+        BitConverter.GetBytes(checked((ushort)substitute.Length)).CopyTo(data, 10);
+        BitConverter.GetBytes(checked((ushort)(substitute.Length + 2))).CopyTo(data, 12);
+        BitConverter.GetBytes(checked((ushort)display.Length)).CopyTo(data, 14);
+        substitute.CopyTo(data, 16);
+        display.CopyTo(data, 16 + substitute.Length + 2);
+        if (!DeviceIoControl(handle, 0x000900A4, data, (uint)data.Length, IntPtr.Zero, 0, out _, IntPtr.Zero))
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not establish the in-place reparse regression fixture.");
+    }
+
     private sealed class Fixture : IDisposable
     {
         private readonly List<string> links = [];
-        public string Root { get; } = Path.Combine(Path.GetTempPath(), "Win11Cleaner.History.Tests", Guid.NewGuid().ToString("N"));
+        public string Root { get; }
         public string HistoryFile => Path.Combine(Root, "history.json");
         public ActionHistoryStore Store { get; }
 
         public Fixture()
         {
-            Directory.CreateDirectory(Root);
+            var path = Path.Combine(Path.GetTempPath(), "Win11Cleaner.History.Tests", Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(path);
+            Root = CanonicalFixturePath(path);
             Store = new ActionHistoryStore(Root);
         }
+
+        public void TrackDirectoryLink(string path) => links.Add(path);
 
         public string DirectoryLink(string name, string target)
         {
@@ -393,6 +467,19 @@ public static class HistoryTests
         }
     }
 
+    private static string CanonicalFixturePath(string path)
+    {
+        if (!OperatingSystem.IsWindows()) return path;
+        using var handle = CreateFileW(@"\\?\" + path, 0x80, 7, IntPtr.Zero, 3,
+            0x02000000 | 0x00200000, IntPtr.Zero);
+        if (handle.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error());
+        var buffer = new StringBuilder(32768);
+        var length = GetFinalPathNameByHandleW(handle, buffer, (uint)buffer.Capacity, 0);
+        if (length == 0 || length >= buffer.Capacity || !buffer.ToString().StartsWith(@"\\?\", StringComparison.Ordinal))
+            throw new IOException("Could not canonicalize test fixture path.");
+        return buffer.ToString()[4..];
+    }
+
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool RemoveDirectoryW(string path);
@@ -400,4 +487,16 @@ public static class HistoryTests
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CreateHardLinkW(string fileName, string existingFileName, IntPtr securityAttributes);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+    private static extern SafeFileHandle CreateFileW(string name, uint desiredAccess, uint shareMode,
+        IntPtr securityAttributes, uint creationDisposition, uint flagsAndAttributes, IntPtr templateFile);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+    private static extern uint GetFinalPathNameByHandleW(SafeFileHandle file, StringBuilder path, uint length, uint flags);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DeviceIoControl(SafeFileHandle device, uint controlCode,
+        byte[] input, uint inputSize, IntPtr output, uint outputSize, out uint returnedBytes, IntPtr overlapped);
 }

@@ -8,12 +8,12 @@ Projektversion noch kein Release oder Tag existiert.
 
 ## Die vier Release-Dateien
 
-Für die in `Directory.Build.props` gesetzte Version `2.0.0`:
+Für die in `Directory.Build.props` gesetzte Version `2.1.0`:
 
 | Datei | Zweck |
 | --- | --- |
-| `Win11Cleaner-2.0.0-win-x64-portable.zip` | Standarddownload mit enthaltener .NET-/WPF-Laufzeit. Start ohne gesonderte Runtime- oder App-Installation. |
-| `Win11Cleaner-2.0.0-win-x64-framework-dependent.zip` | Kleineres Paket; benötigt die .NET 10 Desktop Runtime für Windows x64. |
+| `Win11Cleaner-2.1.0-win-x64-portable.zip` | Standarddownload mit enthaltener .NET-/WPF-Laufzeit. Start ohne gesonderte Runtime- oder App-Installation. |
+| `Win11Cleaner-2.1.0-win-x64-framework-dependent.zip` | Kleineres Paket; benötigt die .NET 10 Desktop Runtime für Windows x64. |
 | `release-manifest.json` | Version, vollständiger Quellcommit, Architektur, SDK- und Runtime-Pack-Versionen sowie Größe und SHA-256 der beiden ZIPs. |
 | `SHA256SUMS.txt` | SHA-256 der beiden ZIPs und des Release-Manifests. |
 
@@ -56,7 +56,7 @@ python scripts/publish_release.py --directory artifacts/packages --commit $packa
 ```
 
 `scripts/package.ps1` liest die Version standardmäßig aus `Directory.Build.props`.
-Ein optionales `-Version 2.0.0` muss exakt dazu passen. `-Commit` muss der
+Ein optionales `-Version 2.1.0` muss exakt dazu passen. `-Commit` muss der
 vollständige SHA des ausgecheckten Quellstands sein. Die einzige unterstützte
 Konfiguration ist `Release`; die Zielarchitektur ist `win-x64`.
 
@@ -114,7 +114,7 @@ dem neueren geprüften Workflow.
 ## Eine neue Version vorbereiten
 
 1. Erhöhe `Version` in `Directory.Build.props` auf eine neue dreiteilige Version,
-   zum Beispiel `2.0.1`. Die veröffentlichte Version erhält den Tag `v2.0.1`.
+   zum Beispiel `2.1.1`. Die veröffentlichte Version erhält den Tag `v2.1.1`.
 2. Ergänze `CHANGELOG.md` und passe versionsbezogene Downloadnamen in README
    und Benutzerhandbuch an. Prüfe Änderungen an Bedienung und Wiederherstellung.
 3. Öffne einen PR und warte auf erfolgreiche Kern-, Windows- und Paketprüfungen.
@@ -126,7 +126,7 @@ dem neueren geprüften Workflow.
    verwendet `Get-FileHash -Algorithm SHA256`.
 
 Die Veröffentlichung legt den fehlenden Tag `refs/tags/v<Version>` zuerst atomar
-am exakt geprüften Commit an, für Version 2.0.0 also `refs/tags/v2.0.0`.
+am exakt geprüften Commit an, für Version 2.1.0 also `refs/tags/v2.1.0`.
 Ein zwischenzeitlich von einem anderen Vorgang angelegter Tag wird dabei nicht
 überschrieben. Danach erstellt der Workflow den Releaseentwurf, lädt alle vier
 Dateien hoch und prüft die Uploadbestätigungen. Unmittelbar vor der Veröffentlichung

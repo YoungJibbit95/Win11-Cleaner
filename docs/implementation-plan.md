@@ -82,3 +82,17 @@ Wiederherstellung prüft externe Änderungen; Fehler bleiben sichtbar.
 Abnahme: durchgehend grüne Prüfungen und herunterladbares, startfähiges
 Windows-Paket. Reale Gaming-/Temperaturmessungen werden als Hardwareprüfung
 kenntlich gemacht und nicht durch CI-Ergebnisse ersetzt.
+
+## Fortsetzung: Systemlast mit weniger UI-Arbeit (Version 2.1.0)
+
+Plan vor Umsetzung: Prozesszeilen anhand PID und Startzeit aktualisieren, nur
+neue und beendete Instanzen hinzufügen beziehungsweise entfernen. Suche nach
+Prozessname/PID, numerische CPU-/RAM-Sortierung und Eigenlast aus derselben
+Messung sichtbar machen. Bestehendes Graphit-/Türkis-Design und echte Messwerte
+beibehalten. Keine neuen schreibenden Windows-Funktionen.
+
+Abnahme: Windows-UI prüft die echte Suchbindung, numerische Sortierung,
+Auswahl bei wechselnder Last, Prozessende und PID-Wiederverwendung sowie
+Eigenlast aus der Live-Messung. Bestehende Kern-, Integrations- und Paketprüfungen
+müssen erfolgreich bleiben. Ein tatsächlicher Geschwindigkeitsvergleich mit
+Version 2.0.0 auf Nutzerhardware bleibt ein separater Benchmark.

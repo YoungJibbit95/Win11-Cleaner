@@ -64,7 +64,8 @@ public sealed partial class MainViewModel
     public bool CanDisableStartup => CanRefreshStartup && SelectedStartup?.Entry.CanDisable == true;
     public bool CanRestoreStartup => CanRefreshStartup && SelectedStartup?.Entry.CanRestore == true;
     public string StartupCommand => SelectedStartup?.Entry.Command ?? "Wähle einen Eintrag, um seinen hinterlegten Startbefehl zu sehen.";
-    public string RestoreStartupLabel => SelectedStartup?.Entry.IsEnabled == true ? "Sicherung abschließen" : "Autostart wiederherstellen";
+    public string RestoreStartupLabel => SelectedStartup?.Entry is { IsEnabled: true, BackupId: not null }
+        ? "Sicherung abschließen" : "Autostart wiederherstellen";
     public StartupViewModel? SelectedStartup
     {
         get => _selectedStartup;

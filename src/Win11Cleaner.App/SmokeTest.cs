@@ -1,9 +1,11 @@
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -45,7 +47,7 @@ internal static class SmokeTest
             await CheckStartupAsync(window, output, checks, captures);
             await CheckReviewDialogsAsync(window, output, captures);
             checks.Add("PASS: cleanup and settings consent starts unchecked, enables confirmation only when checked, and disables it again when unchecked. Confirmation buttons were never invoked.");
-            checks.Add("PASS: both review dialogs rendered at default and minimum sizes, including their scroll bottoms and fixed consent controls.");
+            checks.Add("PASS: both review dialogs rendered at default and minimum sizes, including their scroll bottoms. Cancel, confirm and acknowledgement bounds fit the actual client/root areas and ancestor clips in every capture.");
             listener.Flush();
             var errors = bindingLog.ToString();
             if (!string.IsNullOrWhiteSpace(errors)) throw new InvalidOperationException("WPF binding errors:\n" + errors);
@@ -238,21 +240,24 @@ internal static class SmokeTest
         await RenderAsync(window);
         if (window.Content is not FrameworkElement root || !root.IsVisible || root.ActualWidth <= 0 || root.ActualHeight <= 0)
             throw new InvalidOperationException("The window client content has not finished layout.");
-        var margin = root.Margin;
-        var width = checked((int)Math.Ceiling(root.ActualWidth + margin.Left + margin.Right));
-        var height = checked((int)Math.Ceiling(root.ActualHeight + margin.Top + margin.Bottom));
+        var clientBounds = GetClientBounds(window);
+        AssertReviewControlsVisible(window, root, clientBounds);
+        var width = checked((int)Math.Ceiling(clientBounds.Width));
+        var height = checked((int)Math.Ceiling(clientBounds.Height));
         var drawing = new DrawingVisual();
         using (var context = drawing.RenderOpen())
         {
-            context.DrawRectangle(window.Background, null, new Rect(0, 0, width, height));
-            DrawElement(context, root, new Point(margin.Left, margin.Top));
+            context.PushClip(new RectangleGeometry(clientBounds));
+            context.DrawRectangle(window.Background, null, clientBounds);
+            DrawElement(context, root, root.TransformToAncestor(window).Transform(new Point()));
             if (popup is not null)
             {
                 // A WPF Popup has a separate native surface. Include its real visual
                 // at its client-relative location rather than fabricating dropdown rows.
-                var origin = root.PointFromScreen(popup.PointToScreen(new Point()));
-                DrawElement(context, popup, new Point(origin.X + margin.Left, origin.Y + margin.Top));
+                var origin = window.PointFromScreen(popup.PointToScreen(new Point()));
+                DrawElement(context, popup, origin);
             }
+            context.Pop();
         }
         var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(drawing);
@@ -265,14 +270,89 @@ internal static class SmokeTest
     private static void DrawElement(DrawingContext context, FrameworkElement element, Point origin)
     {
         var size = new Size(element.ActualWidth, element.ActualHeight);
+        // VisualBrush absolute viewboxes are in the visual's parent space. Its
+        // layout offset already includes Margin; source at that offset so drawing
+        // at the real client-relative destination does not apply Margin twice.
+        var offset = VisualTreeHelper.GetOffset(element);
         var brush = new VisualBrush(element)
         {
+            AutoLayoutContent = false,
             ViewboxUnits = BrushMappingMode.Absolute,
-            Viewbox = new Rect(new Point(), size),
+            Viewbox = new Rect(new Point(offset.X, offset.Y), size),
             Stretch = Stretch.Fill
         };
         context.DrawRectangle(brush, null, new Rect(origin, size));
     }
+
+    private static Rect GetClientBounds(Window window)
+    {
+        if (PresentationSource.FromVisual(window) is not HwndSource source || source.CompositionTarget is null
+            || !GetClientRect(source.Handle, out var bounds) || bounds.Right <= bounds.Left || bounds.Bottom <= bounds.Top)
+            throw new InvalidOperationException("The actual native client area is unavailable for UI verification.");
+        var client = new Rect(bounds.Left, bounds.Top, bounds.Right - bounds.Left, bounds.Bottom - bounds.Top);
+        client.Transform(source.CompositionTarget.TransformFromDevice);
+        return client;
+    }
+
+    private static void AssertReviewControlsVisible(Window window, FrameworkElement root, Rect clientBounds)
+    {
+        var confirmName = window switch
+        {
+            CleanupReviewWindow => "ConfirmDeleteButton",
+            ActionReviewWindow => "ConfirmActionButton",
+            _ => null
+        };
+        if (confirmName is null) return;
+        var rootBounds = new Rect(new Point(), root.RenderSize);
+        foreach (var name in new[] { "CancelReview", confirmName, "Acknowledgement" })
+        {
+            if (window.FindName(name) is not FrameworkElement control || !control.IsVisible
+                || control.ActualWidth <= 0 || control.ActualHeight <= 0)
+                throw new InvalidOperationException($"Review control {name} is not rendered.");
+            var localBounds = new Rect(new Point(), control.RenderSize);
+            var inRoot = control.TransformToAncestor(root).TransformBounds(localBounds);
+            var inClient = control.TransformToAncestor(window).TransformBounds(localBounds);
+            if (!ContainsBounds(rootBounds, inRoot) || !ContainsBounds(clientBounds, inClient))
+                throw new InvalidOperationException($"Review control {name} is clipped: root={rootBounds}, control/root={inRoot}, client={clientBounds}, control/client={inClient}.");
+
+            for (DependencyObject? ancestor = control; ancestor is Visual visual; ancestor = VisualTreeHelper.GetParent(ancestor))
+            {
+                if (ancestor is UIElement { IsVisible: false } || VisualTreeHelper.GetOpacity(visual) <= 0)
+                    throw new InvalidOperationException($"Review control {name} has an invisible ancestor.");
+                var bounds = ReferenceEquals(visual, control) ? localBounds
+                    : control.TransformToAncestor(visual).TransformBounds(localBounds);
+                var clip = VisualTreeHelper.GetClip(visual);
+                if (clip is not null)
+                {
+                    // A small inset ignores antialiased edges without accepting an
+                    // actually hidden button, checkbox or wrapped consent line.
+                    bounds.Inflate(-0.5, -0.5);
+                    if (clip.FillContainsWithDetail(new RectangleGeometry(bounds)) != IntersectionDetail.FullyContains)
+                        throw new InvalidOperationException($"Review control {name} is clipped by {visual.GetType().Name}.");
+                }
+                if (ReferenceEquals(visual, window)) break;
+            }
+        }
+    }
+
+    private static bool ContainsBounds(Rect outer, Rect inner)
+    {
+        outer.Inflate(0.5, 0.5);
+        return !inner.IsEmpty && outer.Contains(inner);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ClientRect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetClientRect(IntPtr window, out ClientRect rectangle);
 
     private static IEnumerable<T> Descendants<T>(DependencyObject parent) where T : DependencyObject
     {

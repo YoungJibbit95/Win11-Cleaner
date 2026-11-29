@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Win11Cleaner.Core/Win11Cleaner.Core.csproj" />
+    <Project Path="src/Win11Cleaner.Windows/Win11Cleaner.Windows.csproj" />
+    <Project Path="src/Win11Cleaner.App/Win11Cleaner.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Win11Cleaner.Tests/Win11Cleaner.Tests.csproj" />
+    <Project Path="tests/Win11Cleaner.Windows.Tests/Win11Cleaner.Windows.Tests.csproj" />
+  </Folder>
+</Solution>

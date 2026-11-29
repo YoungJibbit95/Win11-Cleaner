@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>Win11Cleaner</AssemblyName>
+    <RootNamespace>Win11Cleaner.App</RootNamespace>
+    <Product>Win11 Cleaner</Product>
+    <Description>Speicher freigeben und Hintergrundlast verstehen.</Description>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Win11Cleaner.Windows/Win11Cleaner.Windows.csproj" /></ItemGroup>
+</Project>

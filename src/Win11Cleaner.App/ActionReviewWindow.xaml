@@ -23,7 +23,7 @@
                     <TextBlock Text="{Binding Notes}" Style="{StaticResource SecondaryText}" />
                 </Border>
                 <TextBlock Text="Diese Änderungen sind vorgesehen" Style="{StaticResource SectionTitle}" Margin="0,0,0,12" />
-                <DataGrid x:Name="ReviewItemsGrid" ItemsSource="{Binding Items}" Height="240" RowHeight="Auto" MinRowHeight="56"
+                <DataGrid x:Name="ReviewItemsGrid" ItemsSource="{Binding Items}" Height="240" RowHeight="NaN" MinRowHeight="56"
                           AutomationProperties.Name="Vorgesehene Änderungen vor der Bestätigung">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Programm oder Eintrag" Binding="{Binding Name}" Width="220" CanUserSort="False">

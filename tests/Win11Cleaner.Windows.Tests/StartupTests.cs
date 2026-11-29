@@ -22,7 +22,9 @@ public static class StartupTests
         suite.Add("startup interrupted backup reconciles an original that is still present", OriginalStillPresent);
         suite.Add("startup rejects another user's recovery state", WrongOwner);
         suite.Add("startup transaction rolls back a provisional deletion on exception", TransactionRollback);
+        suite.Add("startup transaction preparation remains private and leaves no registration", TransactionMarkerIsolation);
         suite.Add("startup transaction cannot overwrite a successful concurrent external insertion", ConcurrentInsertion);
+        suite.Add("startup transaction cannot delete a successful concurrent external replacement", ConcurrentReplacement);
         suite.Add("startup cancellation before mutation leaves registration and disk intact", Cancellation);
         suite.Add("startup inventory exposes its enumeration limit", EnumerationLimit);
     }
@@ -172,6 +174,34 @@ public static class StartupTests
             throw new InvalidOperationException("Injected failure before commit.");
         }, CancellationToken.None));
         Equal(fixture.Command, fixture.Read("Steam"));
+        Equal("Steam", fixture.ValueNames().Single());
+    }
+
+    private static void TransactionMarkerIsolation()
+    {
+        using var fixture = new Fixture();
+        fixture.Set("Steam", fixture.Command);
+        var newer = $"\"{fixture.SteamExe}\"";
+        Assert(StartupRegistry.Transact(fixture.KeyPath, key =>
+        {
+            var privateName = key.GetValueNames().Single(name => name != "Steam");
+            Equal(RegistryValueKind.Binary, key.GetValueKind(privateName));
+            Equal(0, ((byte[])key.GetValue(privateName)!).Length);
+            Equal("Steam", fixture.ValueNames().Single());
+            Equal<object?>(null, fixture.Read(privateName));
+            key.SetValue("Steam", newer, RegistryValueKind.String);
+            return true;
+        }, CancellationToken.None));
+        Equal(newer, fixture.Read("Steam"));
+        Equal("Steam", fixture.ValueNames().Single());
+
+        Assert(!StartupRegistry.Transact(fixture.KeyPath, key =>
+        {
+            key.DeleteValue("Steam");
+            return false;
+        }, CancellationToken.None));
+        Equal(newer, fixture.Read("Steam"));
+        Equal("Steam", fixture.ValueNames().Single());
     }
 
     private static async Task ConcurrentInsertion()
@@ -179,11 +209,13 @@ public static class StartupTests
         using var fixture = new Fixture();
         const string external = "A successful external writer owns this value.";
         var inserted = false;
+        var attempted = false;
         try
         {
             await Task.Run(() => StartupRegistry.Transact(fixture.KeyPath, key =>
             {
                 Assert(StartupRegistry.Read(key, "Steam") is null);
+                attempted = true;
                 try { fixture.Set("Steam", external); inserted = true; }
                 catch (IOException) { return false; }
                 // TxR must abort instead of overwriting the successful non-transacted insert.
@@ -192,8 +224,35 @@ public static class StartupTests
             }, CancellationToken.None)).WaitAsync(TimeSpan.FromSeconds(15));
         }
         catch (Exception error) when (error is IOException or Win32Exception) { }
+        Assert(attempted, "The transaction must reach the guarded read before the concurrent writer is tested.");
         if (inserted) Equal(external, fixture.Read("Steam"));
         else Equal<object?>(null, fixture.Read("Steam"));
+        Assert(fixture.ValueNames().All(name => name == "Steam"));
+    }
+
+    private static async Task ConcurrentReplacement()
+    {
+        using var fixture = new Fixture();
+        fixture.Set("Steam", fixture.Command);
+        const string external = "A successful external replacement must not be deleted.";
+        var replaced = false;
+        var attempted = false;
+        try
+        {
+            await Task.Run(() => StartupRegistry.Transact(fixture.KeyPath, key =>
+            {
+                Equal(fixture.Command, StartupRegistry.Read(key, "Steam")!.Command);
+                attempted = true;
+                try { fixture.Set("Steam", external); replaced = true; }
+                catch (IOException) { return false; }
+                key.DeleteValue("Steam", throwOnMissingValue: true);
+                return true;
+            }, CancellationToken.None)).WaitAsync(TimeSpan.FromSeconds(15));
+        }
+        catch (Exception error) when (error is IOException or Win32Exception) { }
+        Assert(attempted, "The transaction must reach the guarded read before the concurrent writer is tested.");
+        Equal(replaced ? external : fixture.Command, fixture.Read("Steam"));
+        Equal("Steam", fixture.ValueNames().Single());
     }
 
     private static async Task Cancellation()
@@ -261,6 +320,13 @@ public static class StartupTests
             using var registry = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64);
             using var key = registry.OpenSubKey(KeyPath, writable: false)!;
             return key.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+        }
+
+        public string[] ValueNames()
+        {
+            using var registry = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64);
+            using var key = registry.OpenSubKey(KeyPath, writable: false)!;
+            return key.GetValueNames();
         }
 
         public void Dispose()

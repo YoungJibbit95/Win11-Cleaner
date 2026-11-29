@@ -325,9 +325,14 @@ public sealed class BackgroundSessionService
             Validate([change], _policy, _userSid, _sessionId);
             if (change.SessionId != _sessionId)
             {
+                using var previousSession = ProcessControl.TryOpen(change.Pid, false, out _);
+                if ((previousSession is not null && SameProcess(previousSession, change)) ||
+                    (previousSession is null && ProcessMayStillExist(change.Pid)))
+                    return Row(change.Pid, change.Name, BackgroundResultStatus.Failed,
+                        "Der ursprüngliche Prozess läuft möglicherweise noch in einer anderen Anmeldesitzung. Die Wiederherstellung bleibt vorgemerkt.");
                 await RemoveAsync(change).ConfigureAwait(false);
                 return Row(change.Pid, change.Name, BackgroundResultStatus.Ended,
-                    "Sicherung aus einer früheren Anmeldesitzung abgeschlossen. Kein Prozess wurde verändert.");
+                    "Die ursprüngliche Prozessinstanz aus einer früheren Anmeldesitzung läuft nicht mehr. Kein Prozess wurde verändert.");
             }
             using var controlled = ProcessControl.TryOpen(change.Pid, true, out _);
             if (controlled is null)

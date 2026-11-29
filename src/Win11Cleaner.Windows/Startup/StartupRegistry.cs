@@ -87,7 +87,16 @@ internal static class StartupRegistry
         using (handle)
         using (var key = RegistryKey.FromHandle(handle, RegistryView.Registry64))
         {
+            // TxR reads alone do not protect a subsequent conditional write. Enlist the
+            // key for writing first, so a concurrent external writer aborts this transaction.
+            // This private, empty binary value is never a startup command or committed.
+            var marker = "__Win11CleanerTransaction_" + Guid.NewGuid().ToString("N");
+            if (Read(key, marker) is not null)
+                throw new IOException("Die sichere Autostartänderung konnte nicht vorbereitet werden.");
+            key.SetValue(marker, Array.Empty<byte>(), RegistryValueKind.Binary);
+            cancellationToken.ThrowIfCancellationRequested();
             if (!change(key)) return false; // Closing the transaction rolls back any provisional changes.
+            key.DeleteValue(marker, throwOnMissingValue: true);
             cancellationToken.ThrowIfCancellationRequested();
             if (!CommitTransaction(transaction))
                 throw new Win32Exception(Marshal.GetLastWin32Error(), "Die Autostartänderung wurde wegen eines Konflikts nicht bestätigt.");

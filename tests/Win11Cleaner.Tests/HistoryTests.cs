@@ -367,12 +367,25 @@ public static class HistoryTests
     private static async Task HeldDirectory()
     {
         using var fixture = new Fixture();
+        using var outside = new Fixture();
+        const string outsideContent = "An unrelated journal must not be replaced.";
+        await File.WriteAllTextAsync(outside.HistoryFile, outsideContent);
         using var lease = HistoryFileSystem.OpenDirectory(fixture.Root, create: false);
         Throws<IOException>(() => Directory.Move(fixture.Root, fixture.Root + "-moved"));
         var data = Encoding.UTF8.GetBytes(ActionHistoryStore.ToJson([Entry()]));
-        await HistoryFileSystem.WriteAtomicAsync(lease, "history.json", data, CancellationToken.None);
+        var previousDirectory = Environment.CurrentDirectory;
+        try
+        {
+            Environment.CurrentDirectory = outside.Root;
+            await HistoryFileSystem.WriteAtomicAsync(lease, "history.json", data, CancellationToken.None);
+            // Exercise replacement as well as the first rename, with another current directory.
+            data = Encoding.UTF8.GetBytes(ActionHistoryStore.ToJson([Entry(1)]));
+            await HistoryFileSystem.WriteAtomicAsync(lease, "history.json", data, CancellationToken.None);
+        }
+        finally { Environment.CurrentDirectory = previousDirectory; }
         var read = await HistoryFileSystem.ReadBoundedAsync(lease, "history.json", 1024 * 1024, CancellationToken.None);
         Assert(read is not null && data.SequenceEqual(read));
+        Equal(outsideContent, await File.ReadAllTextAsync(outside.HistoryFile));
         Assert(!Directory.Exists(fixture.Root + "-moved"));
     }
 

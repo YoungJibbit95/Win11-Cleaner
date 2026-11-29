@@ -220,10 +220,12 @@ internal static class HistoryFileSystem
     {
         lease.Validate();
         var encoded = Encoding.Unicode.GetBytes(name);
-        var rootOffset = IntPtr.Size == 8 ? 8 : 4;
-        var lengthOffset = rootOffset + IntPtr.Size;
-        var nameOffset = lengthOffset + sizeof(uint);
-        var buffer = new byte[nameOffset + encoded.Length];
+        var rootOffset = Marshal.OffsetOf<NativeRenameInformation>(nameof(NativeRenameInformation.RootDirectory)).ToInt32();
+        var lengthOffset = Marshal.OffsetOf<NativeRenameInformation>(nameof(NativeRenameInformation.FileNameLength)).ToInt32();
+        var nameOffset = Marshal.OffsetOf<NativeRenameInformation>(nameof(NativeRenameInformation.FirstCharacter)).ToInt32();
+        // Include the complete aligned native structure plus the string. Its trailing
+        // WCHAR/padding leaves room for a terminator beyond the length-delimited name.
+        var buffer = new byte[Marshal.SizeOf<NativeRenameInformation>() + encoded.Length];
         buffer[0] = 1; // ReplaceIfExists; the destination is always the fixed basename.
         BitConverter.GetBytes(encoded.Length).CopyTo(buffer, lengthOffset);
         encoded.CopyTo(buffer, nameOffset);
@@ -234,8 +236,12 @@ internal static class HistoryFileSystem
             lease.FinalHandle.DangerousAddRef(ref referenceAdded);
             Marshal.Copy(buffer, 0, memory, buffer.Length);
             Marshal.WriteIntPtr(memory, rootOffset, lease.FinalHandle.DangerousGetHandle());
-            if (!SetFileInformationByHandle(handle, 3, memory, (uint)buffer.Length))
-                throw StorageError("Der Verlauf konnte nicht atomar gespeichert werden.", Marshal.GetLastWin32Error());
+            // Native FileRenameInformation is class 10. Unlike Win32's class-3 wrapper,
+            // this interface accepts the held filesystem RootDirectory handle directly.
+            var status = NtSetInformationFile(handle, out _, memory, (uint)buffer.Length, 10);
+            if (status < 0)
+                throw StorageError("Der Verlauf konnte nicht atomar gespeichert werden.",
+                    unchecked((int)RtlNtStatusToDosError(status)));
         }
         finally
         {
@@ -386,6 +392,15 @@ internal static class HistoryFileSystem
     }
 
     [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRenameInformation
+    {
+        public byte ReplaceIfExists;
+        public IntPtr RootDirectory;
+        public uint FileNameLength;
+        public ushort FirstCharacter;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
     private struct UnicodeString
     {
         public ushort Length;
@@ -430,6 +445,10 @@ internal static class HistoryFileSystem
     private static extern int NtCreateFile(out SafeFileHandle file, uint desiredAccess,
         ref ObjectAttributes objectAttributes, out IoStatusBlock ioStatusBlock, IntPtr allocationSize,
         uint fileAttributes, uint shareAccess, uint createDisposition, uint createOptions, IntPtr eaBuffer, uint eaLength);
+
+    [DllImport("ntdll.dll", ExactSpelling = true)]
+    private static extern int NtSetInformationFile(SafeFileHandle file, out IoStatusBlock ioStatusBlock,
+        IntPtr information, uint length, int informationClass);
 
     [DllImport("ntdll.dll", ExactSpelling = true)]
     private static extern uint RtlNtStatusToDosError(int status);

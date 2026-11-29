@@ -39,12 +39,15 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Build all projects
+        id: build
         run: dotnet build Win11Cleaner.slnx -c Release
       - name: Run core safety tests on Windows
         run: dotnet run --project tests/Win11Cleaner.Tests -c Release --no-build
       - name: Run native integration tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: dotnet run --project tests/Win11Cleaner.Windows.Tests -c Release --no-build
       - name: Render and inspect native UI
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: pwsh
         run: |
           $app = Resolve-Path 'src/Win11Cleaner.App/bin/Release/net10.0-windows/Win11Cleaner.exe'

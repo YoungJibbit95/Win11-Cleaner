@@ -26,7 +26,8 @@ public partial class MainWindow
             _model.StatusText = "Auswahl wird erneut auf Alter, Pfade und Dateisperren geprüft.";
             var selected = _model.Categories.Where(category => category.IsSelected).Select(category => category.Id).ToArray();
             var plan = await _cleanup.PrepareAsync(_model.Scan.Id, selected, progress, operation.Token);
-            _model.ScanNotes = string.Join(Environment.NewLine, plan.Skipped.Select(file => $"{file.Message} {file.FullPath}"));
+            _model.ScanNotes = string.Join(Environment.NewLine, plan.Skipped.Take(100).Select(file => $"{file.Message} {file.FullPath}"));
+            if (plan.Skipped.Count > 100) _model.ScanNotes += $"\nWeitere {plan.Skipped.Count - 100} Dateien wurden übersprungen; die Anzeige ist auf 100 Hinweise begrenzt.";
             if (plan.PreparedCount == 0)
             {
                 _model.StatusText = "Keine Dateien zur Löschung freigegeben. Die Hinweise erklären übersprungene Dateien.";
@@ -46,9 +47,15 @@ public partial class MainWindow
             await _history.UpsertAsync(started, operation.Token);
             _model.StatusText = "Bestätigte Dateien werden geprüft und einzeln gelöscht.";
             completed = await _cleanup.ExecuteAsync(plan, progress, operation.Token);
-            var status = completed.WasCancelled ? "Abgebrochen · Teilergebnis" : completed.FailedCount > 0 ? "Beendet · mit Fehlern" : "Abgeschlossen";
-            var details = completed.Files.Take(100).Select(file => new HistoryDetail(Path.GetFileName(file.FullPath), Outcome(file.Status), file.Message,
-                file.Status == CleanupFileStatus.Deleted ? file.Length : 0)).ToArray();
+            var status = completed.WasCancelled ? "Abgebrochen · Teilergebnis" : completed.FailedCount > 0 ? "Beendet · mit Fehlern"
+                : completed.NotAttemptedCount > 0 ? "Beendet · Teilergebnis" : "Abgeschlossen";
+            var details = completed.Files.OrderBy(file => file.Status switch
+                { CleanupFileStatus.Failed => 0, CleanupFileStatus.NotAttempted => 1, CleanupFileStatus.Deleted => 2, _ => 3 })
+                .Take(completed.Files.Count > 100 ? 99 : 100)
+                .Select(file => new HistoryDetail(Path.GetFileName(file.FullPath), Outcome(file.Status), file.Message,
+                    file.Status == CleanupFileStatus.Deleted ? file.Length : 0)).ToList();
+            if (completed.Files.Count > 100) details.Add(new("Weitere Dateien", "Zusammenfassung",
+                $"{completed.Files.Count - 99} weitere Einzelergebnisse. Gesamt: {completed.DeletedCount} gelöscht, {completed.SkippedCount} übersprungen, {completed.NotAttemptedCount} nicht bearbeitet, {completed.FailedCount} Fehler."));
             var entry = started with
             {
                 CompletedAt = completed.CompletedAt, Status = status, Bytes = completed.DeletedBytes,

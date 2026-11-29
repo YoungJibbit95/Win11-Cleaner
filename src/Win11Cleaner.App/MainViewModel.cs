@@ -216,7 +216,7 @@ public sealed class MainViewModel : ObservableObject
         History.Clear();
         foreach (var entry in entries.OrderByDescending(entry => entry.StartedAt)) History.Add(new(entry));
         SelectedHistory = History.FirstOrDefault(row => row.Entry.Id == selectedId) ?? History.FirstOrDefault();
-        HistoryStatus = entries.Count == 0 ? "Noch keine Aktionen. Ergebnisse werden lokal gespeichert." : $"{entries.Count} Aktionen lokal gespeichert. Details enthalten Dateinamen, keine vollständigen Benutzerpfade.";
+        HistoryStatus = entries.Count == 0 ? "Noch keine Aktionen. Ergebnisse werden lokal gespeichert." : $"{entries.Count} Aktionen lokal gespeichert · bis zu 100 Hinweise je Aktion, Fehler zuerst. Details enthalten Dateinamen, keine vollständigen Benutzerpfade.";
     }
 
     private IEnumerable<CleanupCandidate> SelectedCandidates()

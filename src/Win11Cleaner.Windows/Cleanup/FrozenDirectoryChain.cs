@@ -8,8 +8,10 @@ namespace Win11Cleaner.Windows.Cleanup;
 /// <summary>
 /// Opens every ancestor from the drive root downwards. Directory-list access makes
 /// sharing restrictions effective; attributes-only handles do not establish that lock.
-/// Denying write and delete sharing prevents reparse mutation and replacement until
-/// the leaf handle is closed. Access failures are safe skips, never elevation prompts.
+/// Denying write/delete sharing prevents ordinary writes and renames while the leaf
+/// is open. Attribute-only operations can bypass sharing, so reparse attributes and
+/// canonical handle paths are checked separately (including the final leaf).
+/// Access failures are safe skips, never elevation prompts.
 /// </summary>
 internal sealed class FrozenDirectoryChain : IDisposable
 {

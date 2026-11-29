@@ -27,10 +27,11 @@ internal static class SmokeTest
             foreach (var size in new[] { (1280d, 840d), (1000d, 700d) })
             {
                 window.Width = size.Item1; window.Height = size.Item2;
-                foreach (var page in new[] { "overview", "storage", "processes", "history", "about" })
+                foreach (var page in new[] { "overview", "storage", "processes", "profiles", "startup", "history", "about" })
                 {
                     window.SelectPage(page);
                     await window.RefreshMetricsAsync();
+                    await window.LoadPerformancePageAsync();
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
                     window.UpdateLayout();
                     var bitmap = new RenderTargetBitmap((int)window.ActualWidth, (int)window.ActualHeight, 96, 96, PixelFormats.Pbgra32);
@@ -58,10 +59,29 @@ internal static class SmokeTest
             reviewEncoder.Frames.Add(BitmapFrame.Create(reviewBitmap));
             using (var file = File.Create(Path.Combine(output, "cleanup-review.png"))) reviewEncoder.Save(file);
             review.Close();
+            var actionReview = new ActionReviewWindow(new("Profil prüfen", "UI-Test · keine Prozessänderung",
+                "Diese Testvorschau verändert keine Einstellungen.",
+                [new ActionReviewItem("Hintergrundprogramm", "Nur eine ausdrücklich gekennzeichnete UI-Testzeile.")], "Änderung bestätigen")) { Owner = window };
+            actionReview.Show();
+            await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            var actionConfirm = (Button)actionReview.FindName("ConfirmActionButton");
+            var actionConsent = (CheckBox)actionReview.FindName("Acknowledgement");
+            if (actionConfirm.IsEnabled || actionConsent.IsChecked == true) throw new InvalidOperationException("Profile and startup changes require explicit consent.");
+            actionConsent.IsChecked = true;
+            await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            if (!actionConfirm.IsEnabled) throw new InvalidOperationException("Profile confirmation is not connected to consent.");
+            actionConsent.IsChecked = false;
+            actionReview.UpdateLayout();
+            var actionBitmap = new RenderTargetBitmap((int)actionReview.ActualWidth, (int)actionReview.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+            actionBitmap.Render(actionReview);
+            var actionEncoder = new PngBitmapEncoder();
+            actionEncoder.Frames.Add(BitmapFrame.Create(actionBitmap));
+            using (var file = File.Create(Path.Combine(output, "action-review.png"))) actionEncoder.Save(file);
+            actionReview.Close();
             listener.Flush();
             var errors = bindingLog.ToString();
             if (!string.IsNullOrWhiteSpace(errors)) throw new InvalidOperationException("WPF binding errors:\n" + errors);
-            await File.WriteAllTextAsync(Path.Combine(output, "smoke-result.txt"), "PASS: all pages rendered at 1280x840 and 1000x700; no binding errors. Explicit cleanup consent verified. Live read-only Windows counters used. No cleanup performed.");
+            await File.WriteAllTextAsync(Path.Combine(output, "smoke-result.txt"), "PASS: all seven pages rendered at 1280x840 and 1000x700; no binding errors. Explicit cleanup and settings consent verified. Live read-only Windows counters used. No cleanup, profile recovery or system change performed.");
         }
         finally { PresentationTraceSources.DataBindingSource.Listeners.Remove(listener); }
     }

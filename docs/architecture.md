@@ -10,8 +10,11 @@ Die Benutzeroberfläche kann keine beliebigen Löschpfade oder Shell-Befehle
 
 `Win11Cleaner.App` ist eine WPF-Anwendung ohne Browserlaufzeit und ohne
 Drittanbieterpakete. Aufwändige Arbeit läuft außerhalb des UI-Threads.
-Systemwerte werden höchstens alle drei Sekunden abgefragt, Prozesse nur auf
-der Seite Systemlast. Beim Minimieren stoppt die Abfrage. Es wird kein Dienst,
+Systemwerte werden regulär alle drei Sekunden abgefragt, Prozesse nur auf
+der Seite Systemlast. Manuelles Aktualisieren und Seitenwechsel können eine neue
+Abfrage anfordern; überlappende Abfragen werden zusammengeführt. Beim Minimieren
+stoppt die Abfrage, außer während des kurzen Vergleichs nach einer Profiländerung.
+Ein aktives Profil prüft separat alle zwei Sekunden den Vordergrund. Es wird kein Dienst,
 Autostarteintrag oder Task Scheduler Job für die Anwendung installiert.
 
 Unbekannte CPU-Werte bleiben leer bis zur zweiten Messung. CPU-Differenzen
@@ -31,6 +34,19 @@ gehören nicht zu den automatischen Bereinigungszielen.
 - Ausführbare, dependency-freie Testsuiten geben bei Fehlern einen Exitcode 1 aus.
 - `--smoke-test <directory>` rendert jede echte WPF-Seite in zwei Fenstergrößen
   und scheitert bei Binding-Fehlern. Dabei erfolgt keine Bereinigung.
+
+## Einstellungen und Wiederherstellung
+
+`AtomicLocalStore<T>` speichert begrenzte, validierte Dokumente über denselben
+geprüften handle-relativen Dateizugriff wie der Verlauf. Profil-Ausgangswerte und
+Autostartbefehle liegen in getrennten festen Dateien. Neue Änderungen beginnen
+erst nach gesichertem Ausgangszustand; Wiederherstellung bleibt auch verfügbar,
+wenn nur das menschenlesbare Aktionsprotokoll beschädigt ist.
+
+`BackgroundSessionService` kapselt Identitätsprüfung, EcoQoS, Priorität und
+Rücknahme. `StartupService` kapselt den festen HKCU-Run-Schlüssel und native
+Registry-Transaktionen. Keine UI-Komponente führt einen angezeigten Autostartbefehl
+aus. Details stehen in [Profile und Wiederherstellung](performance-and-recovery.md).
 
 ## API-Referenzen
 

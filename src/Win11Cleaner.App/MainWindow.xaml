@@ -55,6 +55,24 @@
                             <TextBlock Text="Systemlast" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
                         </StackPanel>
                     </ListBoxItem>
+                    <ListBoxItem Tag="profiles" AutomationProperties.Name="Gaming und Desktop">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Width="16" Height="16" Margin="0,0,12,0" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                  StrokeThickness="1.5" StrokeLineJoin="Round"
+                                  Data="M4,4 H12 L15,13 H11 L9,10 H7 L5,13 H1 Z M4,7 V10 M2.5,8.5 H5.5 M11,7 H12 M12,9 H13" />
+                            <TextBlock Text="Gaming &amp; Desktop" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="startup" AutomationProperties.Name="Autostart">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Width="16" Height="16" Margin="0,0,12,0" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                  StrokeThickness="1.5" StrokeLineJoin="Round"
+                                  Data="M8,0 V8 M4,3 A6,6 0 1 0 12,3" />
+                            <TextBlock Text="Autostart" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+                        </StackPanel>
+                    </ListBoxItem>
                     <ListBoxItem Tag="history" AutomationProperties.Name="Verlauf">
                         <StackPanel Orientation="Horizontal">
                             <Path Width="16" Height="16" Margin="0,0,12,0" Stretch="Uniform"
@@ -365,6 +383,150 @@
                                Style="{StaticResource MetaText}" Margin="0,16,0,0" />
                 </Grid>
 
+                <ScrollViewer x:Name="ProfilesPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                    <StackPanel Margin="0,0,4,0">
+                        <TextBlock Text="Gaming &amp; Desktop" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="Ausgewählte Hintergrundprogramme vorübergehend anpassen"
+                                   Style="{StaticResource SecondaryText}" Margin="0,0,0,24" />
+                        <Border Style="{StaticResource Panel}" Margin="0,0,0,24">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,20,0">
+                                        <TextBlock Text="{Binding ProfileStatus}" Style="{StaticResource SectionTitle}" />
+                                        <TextBlock Text="Profil für die nächste Anpassung" Style="{StaticResource MetaText}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                    <ComboBox x:Name="ProfileMode" Grid.Column="1" Width="180"
+                                              SelectedIndex="{Binding ProfileIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                              IsEnabled="{Binding CanRefreshBackground}"
+                                              AutomationProperties.Name="Profil auswählen">
+                                        <ComboBoxItem Content="Desktop" />
+                                        <ComboBoxItem Content="Gaming" />
+                                    </ComboBox>
+                                </Grid>
+                                <TextBlock Text="{Binding ProfileDetail}" Style="{StaticResource SecondaryText}" Margin="0,16,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,20,0">
+                                <TextBlock Text="Unterstützte Hintergrundprogramme" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="Wähle bewusst aus, welche Programme angepasst werden sollen"
+                                           Style="{StaticResource MetaText}" Margin="0,4,0,0" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="Programme _prüfen" Click="RefreshBackground_Click"
+                                    IsEnabled="{Binding CanRefreshBackground}" VerticalAlignment="Center"
+                                    AutomationProperties.Name="Unterstützte Hintergrundprogramme neu prüfen" />
+                        </Grid>
+                        <DataGrid x:Name="BackgroundGrid" ItemsSource="{Binding BackgroundCandidates}" Height="240" RowHeight="64"
+                                  AutomationProperties.Name="Hintergrundprogramme für ein temporäres Profil auswählen" Margin="0,0,0,16">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="Auswahl" Width="72" CanUserSort="False">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Grid IsEnabled="{Binding DataContext.CanRefreshBackground, RelativeSource={RelativeSource AncestorType=DataGrid}}">
+                                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                          IsEnabled="{Binding IsEligible}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                          AutomationProperties.Name="{Binding Name}" ToolTip="{Binding Reason}" ToolTipService.ShowOnDisabled="True" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Programm" Width="*" SortMemberPath="Name" ClipboardContentBinding="{Binding Name}">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource TableText}" />
+                                                <TextBlock Text="{Binding Reason}" Style="{StaticResource MetaText}" Margin="0,4,0,0"
+                                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Reason}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="88"
+                                                    ElementStyle="{StaticResource TableNumber}" HeaderStyle="{StaticResource RightHeader}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <WrapPanel HorizontalAlignment="Right" Margin="0,0,0,16">
+                            <Button Content="Änderungen _zurücknehmen" Click="RestoreProfile_Click" IsEnabled="{Binding CanRestoreProfile}" Margin="0,0,8,8" />
+                            <Button Content="Profil _anwenden" Click="ApplyProfile_Click" IsEnabled="{Binding CanApplyProfile}"
+                                    Style="{StaticResource PrimaryButton}" Margin="0,0,0,8" />
+                        </WrapPanel>
+                        <TextBlock Text="Synchronisation und Launcher-Aufgaben können länger dauern. Wird ein angepasstes Programm in den Vordergrund geholt, nimmt das Tool seine Profiländerung zurück"
+                                   Style="{StaticResource MetaText}" Margin="0,0,0,16" />
+                        <Expander Header="Ergebnis der Profilaktionen" Margin="0,0,0,24">
+                            <TextBlock Text="{Binding ProfileResults}" Style="{StaticResource SecondaryText}" />
+                        </Expander>
+                        <Border Style="{StaticResource Panel}">
+                            <StackPanel>
+                                <TextBlock Text="Beobachtete Systemlast" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="{Binding MeasurementSummary}" FontSize="24" FontWeight="Medium"
+                                           TextWrapping="Wrap" Margin="0,16,0,8" />
+                                <TextBlock Text="{Binding MeasurementDetail}" Style="{StaticResource SecondaryText}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <ScrollViewer x:Name="AutostartPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                    <StackPanel Margin="0,0,4,0">
+                        <TextBlock Text="Autostart verwalten" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="Programme, die mit deinem Benutzerkonto starten"
+                                   Style="{StaticResource SecondaryText}" Margin="0,0,0,24" />
+                        <WrapPanel Margin="0,0,0,16">
+                            <Button Content="Einträge _aktualisieren" Click="RefreshStartup_Click" IsEnabled="{Binding CanRefreshStartup}" Margin="0,0,8,8" />
+                            <Button Content="Windows-Autostart öffnen" Click="OpenStartupSettings_Click" Margin="0,0,0,8" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding StartupStatus}" Style="{StaticResource SecondaryText}" Margin="0,0,0,16" />
+                        <DataGrid x:Name="StartupGrid" ItemsSource="{Binding StartupEntries}" SelectedItem="{Binding SelectedStartup, Mode=TwoWay}"
+                                  Height="288" RowHeight="64" AutomationProperties.Name="Autostarteinträge des Benutzerkontos" Margin="0,0,0,24">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="Eintrag" Width="*" MinWidth="180" SortMemberPath="Name" ClipboardContentBinding="{Binding Name}">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource TableText}" />
+                                                <TextBlock Text="{Binding Reason}" Style="{StaticResource MetaText}" Margin="0,4,0,0"
+                                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Reason}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="Quelle" Binding="{Binding Source}" Width="160"
+                                                    ElementStyle="{StaticResource TableText}" />
+                                <DataGridTextColumn Header="Zustand" Binding="{Binding State}" Width="168"
+                                                    ElementStyle="{StaticResource TableText}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Text="Befehl des ausgewählten Eintrags" Style="{StaticResource SectionTitle}" Margin="0,0,0,12" />
+                        <TextBox Text="{Binding StartupCommand, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                                 AcceptsReturn="True" MinHeight="72" MaxHeight="120" Padding="12"
+                                 FontFamily="Consolas" FontSize="13" Background="{DynamicResource SurfaceBrush}"
+                                 Foreground="{DynamicResource TextBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                 BorderThickness="1" CaretBrush="{DynamicResource AccentBrush}"
+                                 SelectionBrush="{DynamicResource AccentBrush}" SelectionOpacity="0.35"
+                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                 FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                 AutomationProperties.Name="Schreibgeschützte Befehlszeile des Autostarteintrags" Margin="0,0,0,16" />
+                        <WrapPanel HorizontalAlignment="Right" Margin="0,0,0,16">
+                            <Button Content="{Binding RestoreStartupLabel}" Click="RestoreStartup_Click" IsEnabled="{Binding CanRestoreStartup}" Margin="0,0,8,8" />
+                            <Button Content="Autostart _deaktivieren" Click="DisableStartup_Click" IsEnabled="{Binding CanDisableStartup}"
+                                    Style="{StaticResource PrimaryButton}" Margin="0,0,0,8" />
+                        </WrapPanel>
+                        <TextBlock Text="Die Änderung gilt für die nächste Anmeldung. Bereits laufende Programme bleiben geöffnet. Weitere Autostartquellen verwaltest du in den Windows-Einstellungen"
+                                   Style="{StaticResource SecondaryText}" />
+                    </StackPanel>
+                </ScrollViewer>
+
                 <ScrollViewer x:Name="HistoryPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled" Focusable="False">
                     <StackPanel Margin="0,0,4,0">
@@ -441,6 +603,16 @@
                                            Style="{StaticResource SecondaryText}" Margin="0,12,0,0" />
                             </StackPanel>
                         </Border>
+
+                        <TextBlock Text="Temporäre Profile" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="Das Desktop-Profil nutzt EcoQoS, damit Windows ausgewählte unterstützte Hintergrundprogramme energiesparsam einplanen kann. Das Gaming-Profil senkt zusätzlich deren normale CPU-Priorität. Die Auswahl richtet sich an unterstützte Synchronisationsprogramme und Launcher; Spiele, Browser, Audio- und Kommunikationsprogramme werden nicht angepasst."
+                                   Style="{StaticResource SecondaryText}" Margin="0,12,0,12" />
+                        <TextBlock Text="Vor dem Anwenden siehst du die konkreten Änderungen und bestätigst sie ausdrücklich. Die ursprünglichen Zustände werden für die Wiederherstellung gesichert. Eine Anpassung kann Hintergrundarbeit verlangsamen; beim Wechsel eines angepassten Programms in den Vordergrund nimmt das Tool seine Profiländerung zurück."
+                                   Style="{StaticResource SecondaryText}" Margin="0,0,0,24" />
+
+                        <TextBlock Text="Autostart" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="Unterstützte Autostarteinträge deines Benutzerkontos lassen sich nach Prüfung deaktivieren und aus der Sicherung wiederherstellen. Die Änderung wirkt bei der nächsten Anmeldung. Andere Quellen werden zum Prüfen angezeigt oder über die Windows-Autostarteinstellungen verwaltet."
+                                   Style="{StaticResource SecondaryText}" Margin="0,12,0,24" />
 
                         <TextBlock Text="Temperaturen" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="Temperaturmessung ist in dieser Version nicht verfügbar. Es werden keine Sensortreiber installiert. Eine geringere Hintergrundlast kann Leistungsaufnahme und Abwärme reduzieren; eine bestimmte Temperatur oder zusätzliche Bilder pro Sekunde werden nicht versprochen."

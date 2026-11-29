@@ -67,6 +67,11 @@ offene Wiederherstellung sichtbar. Nach einem Absturz laufen die Prozesse zunäc
 mit ihrem aktuellen Zustand weiter; der Rückweg erfolgt beim nächsten App-Start
 oder durch Beenden/Neustarten des betreffenden Programms.
 
+Pro Benutzerkonto ist nur eine App-Instanz erlaubt, auch über mehrere Windows-
+Anmeldesitzungen hinweg. So können parallele Instanzen ihre Sicherungen nicht
+gegenseitig überschreiben. Läuft ein gesicherter Prozess noch in einer anderen
+Sitzung, bleibt sein Datensatz erhalten, ohne dort Prozesseinstellungen zu ändern.
+
 ## Autostart
 
 Die Übersicht liest `HKCU`- und `HKLM`-`Run`-Einträge sowie die eigenen Sicherungen.
@@ -86,6 +91,12 @@ Windows-Registry-Transaktion. Nicht unterstützte Transaktionen und Konflikte
 beenden die Aktion ohne ungesicherten Ersatzweg. Die Wiederherstellung überschreibt
 keinen vorhandenen, fremd geänderten Eintrag. Das beeinflusst die nächste Anmeldung;
 laufende Programme werden nicht geschlossen.
+
+Vor dem Zustandsvergleich wird der Schlüssel mit einem privaten, leeren binären
+Wert in die schreibende Transaktion aufgenommen. Dieser Wert ist außerhalb der
+Transaktion unsichtbar, enthält keinen Startbefehl und wird vor dem Commit entfernt.
+Das schließt die Lücke zwischen einem bloßen transaktionalen Lesen und dem ersten
+Schreiben; konkurrierende Änderungen werden in Windows-Integrationstests geprüft.
 
 ## Beobachtete Systemlast
 

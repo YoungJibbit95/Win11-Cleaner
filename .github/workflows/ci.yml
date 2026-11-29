@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: verify-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
@@ -69,3 +69,58 @@ jobs:
           name: native-ui-${{ github.sha }}
           path: artifacts/ui
           if-no-files-found: warn
+
+  package:
+    name: Package and start both Windows downloads
+    needs: [core, windows]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish, archive and test extracted applications
+        shell: pwsh
+        run: ./scripts/package.ps1 -Commit $env:GITHUB_SHA -OutputDirectory artifacts/packages
+      - name: Independently verify release bundle
+        shell: pwsh
+        run: python scripts/publish_release.py --directory artifacts/packages --commit $env:GITHUB_SHA
+      - name: Save verified downloads
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-x64-${{ github.sha }}
+          path: artifacts/packages
+          if-no-files-found: error
+          compression-level: 0
+      - name: Save packaged application checks
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: packaged-ui-${{ github.sha }}
+          path: artifacts/package-verification
+          if-no-files-found: warn
+
+  release:
+    name: Publish verified main release
+    needs: [core, windows, package]
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'YoungJibbit95/Win11-Cleaner' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: windows-x64-${{ github.sha }}
+          path: artifacts/packages
+      - name: Verify checksums and publish a complete new release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/publish_release.py --directory artifacts/packages --commit "$GITHUB_SHA" --publish

@@ -1,94 +1,132 @@
 # Win11 Cleaner
 
-Eine native Windows-Anwendung für verständliche Speicherbereinigung und weniger
-vermeidbare Hintergrundlast beim Gaming und am Desktop.
+**Speicher freigeben und vermeidbare Hintergrundlast reduzieren.** Win11 Cleaner
+ist eine native, deutschsprachige Anwendung für Windows 11. Du prüfst alte Dateien,
+wählst passende Hintergrundprogramme aus und bestätigst konkrete Änderungen.
+Die Anwendung steuert keine Lüfter und verändert keine Lüfterkurven.
 
-## V2: Bereinigung und gezielte Hintergrundprofile
+## Herunterladen und starten
 
-Der Umbau ersetzt die bisherige Python-Konsole durch **C# / .NET 10
-und WPF**. Die Anwendung arbeitet als normaler Benutzer und installiert keinen
-Hintergrunddienst. Die Anwendung bietet:
+Öffne die [offiziellen Releases](https://github.com/YoungJibbit95/Win11-Cleaner/releases/latest)
+und wähle das passende Paket für **Windows 11 x64**:
 
-- eine deutsche Oberfläche mit Übersicht, Speicheranalyse und Systemlast;
-- abbrechbare Analyse alter temporärer Dateien und alter Fehlerberichte;
-- Dateivorschau und gemessene Größen statt pauschaler Speichergewinn-Angaben;
-- reale CPU-/RAM-/Laufwerkswerte und nach CPU sortierte Prozesse;
-- gedrosselte Messungen, die beim Minimieren normalerweise pausieren;
-- Tastaturfokus, native Fensterbedienung und Unterstützung für Systemkontrast;
-- gezielte Kategorieauswahl, erneut geprüfte Dateivorschau und ausdrücklich
-  bestätigte Einzeldatei-Bereinigung;
-- einen lokalen Verlauf mit tatsächlichen Ergebnissen und optionalem JSON-Export;
-- Desktop-/Gaming-Profile für bewusst ausgewählte unterstützte Hintergrundprogramme;
-- gesicherte Ausgangswerte und Rücknahme beim Beenden, Vordergrundwechsel oder
-  nächsten Start nach einem Abbruch;
-- Autostart-Übersicht mit gesichertem Entfernen und Wiederherstellen bekannter
-  Benutzereinträge;
-- echte CPU-Beobachtungen vor und nach einer Profiländerung.
+| Paket für Version 2.0.0 | Für wen? |
+| --- | --- |
+| `Win11Cleaner-2.0.0-win-x64-portable.zip` | Empfohlen. Enthält die benötigte .NET-Laufzeit; keine Installation der App oder einer zusätzlichen Runtime erforderlich. |
+| `Win11Cleaner-2.0.0-win-x64-framework-dependent.zip` | Kleinerer Download, wenn die [.NET 10 Desktop Runtime für Windows x64](https://dotnet.microsoft.com/download/dotnet/10.0) bereits installiert ist. |
 
-Eine Analyse verändert keine Dateien. Über **Auswahl prüfen** öffnest du die
-konkrete Löschvorschau. Erst nach ausdrücklicher Zustimmung werden die dort
-aufgelisteten Dateien endgültig gelöscht; es gibt dafür keine Rückgängig-Funktion.
-Gesperrte, geänderte oder neu erstellte Dateien werden übersprungen. Die
-automatische Bereinigung ist auf lokale NTFS-Laufwerke begrenzt.
+1. Lade das ZIP und `SHA256SUMS.txt` aus demselben Release.
+2. Prüfe die Datei wie im [Benutzerhandbuch](docs/user-guide.md#download-prüfen) beschrieben.
+3. Entpacke das gesamte ZIP in einen eigenen Ordner und öffne `Win11Cleaner.exe`.
 
-Die Profile verwenden Windows-EcoQoS für passende Hintergrundprogramme.
-Gaming senkt bei diesen Prozessen zusätzlich eine normale CPU-Priorität auf
-„Unter normal“. Spiele und Audio-/Anrufprogramme werden nicht behandelt.
-Die anfängliche Freigabeliste umfasst OneDrive, Dropbox und Epic Games Launcher
-an bekannten Installationspfaden. Downloads und Synchronisierung können länger
-dauern. Es gibt keine automatische Auswahl und keinen pauschalen „Boost“.
+Die Anwendung läuft mit deinem normalen Benutzerkonto. „Portable“ beschreibt den
+App-Ordner: Verlauf und Wiederherstellungsdaten liegen zusätzlich unter
+`%LOCALAPPDATA%\Win11Cleaner`. Bewahre diese Daten auf, solange du Änderungen
+zurücknehmen möchtest. Die GitHub-Downloads **Source code** enthalten den Quellcode;
+zum direkten Start verwendest du eines der oben genannten Pakete.
 
-Der Autostart zeigt vorhandene Run-Einträge. Bekannte Einträge von Steam,
-Spotify und Discord lassen sich nach Vorschau im eigenen Benutzerkonto ändern.
-Andere Quellen bleiben in der Windows-Verwaltung. Die tragbaren Pakete folgen im
-abschließenden Auslieferungs-PR; der Ablauf steht im [Umsetzungsplan](docs/implementation-plan.md).
+Die Anwendung ist nicht mit einem Herausgeberzertifikat signiert; Windows kann
+beim Start warnen, deshalb prüfe die offizielle Releasequelle und die Prüfsumme.
 
-## Sicherheitsgrenzen
+## Was du damit machen kannst
 
-Keine Lüftersteuerung. Keine RAM-Leerung, Registry-„Booster“, Defender-Abschaltung,
-Dienstedeaktivierung, Treiberinstallation oder Änderung von BIOS, Spannungen und
-Taktraten. Windows-Update-Daten, Prefetch, Shader-Caches, Spielstände,
-Browserprofile und persönliche Dokumente werden nicht pauschal bereinigt.
+| Bereich | Funktion und Wirkung |
+| --- | --- |
+| **Übersicht und Systemlast** | Reale CPU-, RAM- und Laufwerkswerte sowie laufende Prozesse mit gemessener CPU-Last. |
+| **Speicher** | Ältere temporäre Benutzerdateien, archivierte Fehlerberichte und Absturzabbilder analysieren, in der Vorschau prüfen und gezielt löschen. |
+| **Gaming & Desktop** | Ausdrücklich ausgewählten, unterstützten Hintergrundprogrammen Windows-EcoQoS zuweisen. Gaming senkt zusätzlich deren normale CPU-Priorität auf „Unter normal“. |
+| **Autostart** | Unterstützte Run-Einträge des eigenen Benutzerkontos sichern, entfernen und ohne Überschreiben fremder Änderungen wiederherstellen. |
+| **Verlauf** | Ausgeführte Aktionen, tatsächliche Ergebnisse und übersprungene Dateien nachvollziehen; bei Bedarf als JSON exportieren. |
 
-Die Analyse betrachtet nur fest definierte Benutzerpfade. Dateien in Temp müssen
-mindestens sieben Tage, Fehlerberichte und Absturzabbilder mindestens 30 Tage alt
-sein. Links, Junctions und ungeeignete Pfade werden ausgeschlossen. Die angezeigte
-Größe ist die logische Dateigröße; sie ist keine Garantie für die physisch frei
-werdenden Blöcke eines komprimierten oder gemeinsam genutzten Dateisystems.
+### Erst analysieren, dann bereinigen
 
-Weniger Hintergrundlast kann Stromaufnahme und Abwärme reduzieren. Eine reine
-Dateibereinigung garantiert weder niedrigere Temperaturen noch mehr FPS.
-Temperaturen bleiben ohne geeignete Sensorquelle als nicht verfügbar gekennzeichnet.
+Eine Analyse verändert keine Dateien. Nach der Auswahl von Bereichen öffnet
+**Auswahl prüfen** die konkrete Dateivorschau. Erst nach deiner ausdrücklichen
+Bestätigung beginnt die Bereinigung. **Gelöschte Dateien landen nicht im Papierkorb
+und können durch dieses Tool nicht wiederhergestellt werden.**
 
-## Starten und entwickeln
+Temporäre Dateien müssen mindestens sieben Tage, Fehlerberichte und Absturzabbilder
+mindestens 30 Tage alt sein. Vor dem Löschen werden Alter, Identität und Pfad erneut
+geprüft. Geänderte, gesperrte, verlinkte und nicht sicher zugängliche Dateien werden
+übersprungen. Die Bereinigung ist auf lokale, fest verbundene NTFS-Laufwerke begrenzt.
+Die angezeigten Bytes sind logische Dateigrößen; der freie Laufwerksspeicher kann
+sich um einen anderen Betrag verändern.
 
-Voraussetzung: Windows 11 und ein [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+### Hintergrundarbeit gezielt anpassen
+
+Die Profile unterstützen zunächst **OneDrive, Dropbox und Epic Games Launcher**
+an bekannten Installationspfaden. Die Auswahl ist anfangs leer. Downloads,
+Synchronisierung und andere Aufgaben dieser Programme können langsamer werden.
+Später gestartete Prozesse werden nicht automatisch aufgenommen.
+
+Die ursprünglichen Werte werden vor der Änderung gesichert. Eigene Änderungen
+werden über **Änderungen zurücknehmen**, bei Vordergrundnutzung und beim regulären
+Beenden zurückgenommen. Nach einem unerwarteten Ende versucht die App dies beim
+nächsten Start; offene Wiederherstellungen und Konflikte bleiben sichtbar.
+
+Im Autostart sind bekannte Benutzereinträge von **Steam, Spotify und Discord**
+mit unterstützten Pfaden und Startargumenten änderbar. Die Wirkung beginnt bei
+der nächsten Anmeldung. Andere Einträge und Startquellen verwaltest du über
+**Windows-Autostart öffnen**.
+
+## Wirkung und Grenzen
+
+Weniger Hintergrundarbeit kann die Leistungsaufnahme und Abwärme reduzieren.
+Eine reine Dateibereinigung garantiert weder niedrigere Temperaturen noch mehr
+FPS. Der CPU-Vergleich zeigt beobachtete Gesamtlast mit Messzeiten; er belegt keine
+ursächliche Leistungssteigerung. **Temperaturmessung ist in dieser Version nicht
+verfügbar.**
+
+Persönliche Dokumente, Downloads, Spielstände, Browserprofile, Shader-Caches,
+Prefetch und Windows-Update-Daten gehören nicht zur Bereinigung. Es gibt keine
+RAM-Leerung, pauschalen Registry-Tweaks, Sicherheitsabschaltung, Dienstedeaktivierung,
+Treiberinstallation oder Änderung von Energieplänen, BIOS, Spannungen und Taktraten.
+Spiele sowie Audio-, Anruf- und Sicherheitsprogramme gehören nicht zum Profilkatalog.
+
+Die App installiert keinen Hintergrunddienst. Normale Messungen pausieren bei
+minimiertem Fenster; die Prüfung aktiver Profile und ein laufender kurzer
+CPU-Vergleich bleiben dann so lange wie nötig aktiv. Daten werden lokal verarbeitet.
+
+## Anleitung und Projektinformationen
+
+- [Benutzerhandbuch: Bedienung, Wiederherstellung, Aktualisierung und Entfernen](docs/user-guide.md)
+- [Änderungen in Version 2.0.0](CHANGELOG.md)
+- [Architektur und Windows-APIs](docs/architecture.md)
+- [Sicherheitsmodell der Bereinigung](docs/safety-model.md)
+- [Profile, Autostart und Wiederherstellung](docs/performance-and-recovery.md)
+- [Unslop-Designrichtung](docs/design.md)
+- [Umsetzung und Abnahmestand](docs/implementation-plan.md)
+- [Paketbau und Releases](docs/releasing.md)
+
+## Aus dem Quellcode starten
+
+Für die Entwicklung benötigst du Windows 11 und das
+[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+Im entpackten oder geklonten Repository:
 
 ```powershell
 dotnet build Win11Cleaner.slnx -c Release
 dotnet run --project src/Win11Cleaner.App -c Release
 ```
 
-Alternativ `run.bat` im Repository öffnen. Die Anwendung benötigt keine
-Administratorrechte. Die alte Python-Version bleibt in der Git-Historie erhalten.
+Alternativ startet `run.bat` die Anwendung über das SDK. Die Testprogramme werden
+direkt ausgeführt:
 
 ```powershell
 dotnet run --project tests/Win11Cleaner.Tests -c Release
 dotnet run --project tests/Win11Cleaner.Windows.Tests -c Release
 ```
 
-Die Kern-Tests laufen auch auf Linux. Der Windows-CI-Job baut alle Projekte,
-führt die nativen Tests aus und rendert jede WPF-Seite in zwei Fenstergrößen.
-Die Bilder werden als GitHub-Actions-Artefakt bereitgestellt.
+Die Kerntests laufen auch auf Linux. Native Windows-Tests prüfen Dateizugriffe,
+Prozesseinstellungen und Registrierungstransaktionen in isolierten Testumgebungen.
+Der Windows-Workflow baut die WPF-App und prüft ihre Seiten und Dialoge in mehreren
+Fenstergrößen. Das ersetzt keine Gaming- oder Temperaturmessung auf realer Hardware.
 
-## Aufbau und Gestaltung
+## Gestaltung und Lizenzhinweise
 
-- [Architektur und Windows-APIs](docs/architecture.md)
-- [Sicherheitsmodell und Grenzen der Bereinigung](docs/safety-model.md)
-- [Profile, Autostart und Wiederherstellung](docs/performance-and-recovery.md)
-- [Unslop-Designrichtung](docs/design.md)
-- [Schrittweise Umsetzung und Abnahmekriterien](docs/implementation-plan.md)
-- [Anerkennung externer Quellen](THIRD_PARTY_NOTICES.md)
-
-Die Gestaltung folgt der für WPF angepassten
-[Unslop-Anleitung von Damir Sokolovsky](https://github.com/heydamir/unslop), CC BY 4.0.
+Die Oberfläche wurde mit der für WPF angepassten
+[Unslop-Anleitung von Damir Sokolovsky (@heydamir)](https://github.com/heydamir/unslop)
+gestaltet. Die Anleitung steht unter CC BY 4.0; Anpassungen und Hinweise zu .NET
+stehen in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Für den Projektcode ist derzeit keine eigene Lizenzdatei hinterlegt; aus der
+Lizenz der Designanleitung folgt keine Lizenz für den Anwendungscode.

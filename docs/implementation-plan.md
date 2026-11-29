@@ -12,6 +12,20 @@ werden ohne Hardwaremessung nicht versprochen.
 Jeder Schritt wird geplant, implementiert, geprüft und erst dann in `main`
 gemergt. Ein fehlgeschlagener Windows-Build oder Sicherheitstest blockiert den Merge.
 
+## Stand der Umsetzung
+
+| Schritt | Stand |
+| --- | --- |
+| 1. Native, lesende Grundlage | Implementiert, unter Windows und im plattformneutralen Kern geprüft und in `main` gemergt. |
+| 2. Kontrollierte Speicherbereinigung | Implementiert, einschließlich nativer Datei- und Speicherungstests geprüft und in `main` gemergt. |
+| 3. Hintergrundlast, Autostart und Profile | Implementiert, einschließlich Wiederherstellung und konkurrierender Registry-Änderungen geprüft und in `main` gemergt. |
+| 4. Bedienbarkeit, Auslieferung und Abschlussprüfung | In Umsetzung. Abschließende Windows-, UI- und Paketprüfung sowie Veröffentlichung noch ausstehend. |
+
+Die Benutzerabläufe stehen im [Benutzerhandbuch](user-guide.md), die Änderungen
+in [Version 2.0.0](../CHANGELOG.md) und der nachvollziehbare Veröffentlichungsablauf
+in [Releases erstellen](releasing.md). Der vierte Schritt gilt erst mit grüner
+Verifikation und geprüftem herunterladbarem Paket als abgeschlossen.
+
 ## Schritt 1: Native, lesende Grundlage
 
 - .NET 10, WPF, getrennter plattformneutraler Kern und Windows-Adapter.

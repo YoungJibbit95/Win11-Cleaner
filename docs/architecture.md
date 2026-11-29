@@ -19,8 +19,29 @@ Autostarteintrag oder Task Scheduler Job für die Anwendung installiert.
 
 Unbekannte CPU-Werte bleiben leer bis zur zweiten Messung. CPU-Differenzen
 verwenden monotone Zeit und PID plus Startzeit. Temperaturwerte werden nicht
-aus ACPI-Zonen als CPU-Temperatur ausgegeben. Das Programm installiert keinen
-Sensortreiber und besitzt keine Lüftersteuerung.
+aus ACPI-Zonen als CPU-Temperatur ausgegeben. Die GPU-Abfrage erfolgt separat
+und ausschließlich nach ausdrücklichem Klick via D3DKMT (gdi32.dll aus
+System32). D3DKMTEnumAdapters2 liefert kurzlebige Adapterhandles; sie werden
+nach den lesenden Abfragen geschlossen. D3DKMTQueryAdapterInfo liest
+Adaptertyp, Anzahl physischer Adapter, Geräte-IDs und den Haupttemperaturwert
+aus D3DKMT_ADAPTER_PERFDATA in Zehntelgrad Celsius. Software-, indirekte,
+paravirtualisierte, Test- und Prototypadapter werden ausgeschlossen. Maximal
+32 logische Adapter und 64 physische Sensorzeilen werden verarbeitet. Null
+und Werte über 150 °C werden nicht angezeigt. Das native ABI wird geprüft;
+eine tatsächliche Hardwaremessung ist in virtueller CI nicht garantiert.
+
+Die App führt höchstens eine Abfrage gleichzeitig auf einem Worker aus.
+Nach acht Sekunden meldet sie ein Zeitlimit; ein laufender Treiberaufruf
+wird nicht gewaltsam beendet. Verspätete Werte werden verworfen. Die nächste
+Abfrage bleibt bis zum Ende des alten Aufrufs gesperrt; Schließen bleibt möglich.
+Keine regelmäßige GPU-Abfrage, kein Anlegen eines Grafikdevices. Auch eine
+reine Abfrage kann die GPU aufwecken. Keine anderen Felder der Leistungsstruktur
+werden für die Anzeige verwendet. Das Programm installiert keinen Sensortreiber
+und besitzt keine Lüftersteuerung.
+
+Microsoft-Referenzen: [Adapter-Enumeration](https://learn.microsoft.com/windows-hardware/drivers/ddi/d3dkmthk/nf-d3dkmthk-d3dkmtenumadapters2),
+[Adapterabfragen](https://learn.microsoft.com/windows-hardware/drivers/ddi/d3dkmthk/nf-d3dkmthk-d3dkmtqueryadapterinfo),
+[Temperatur-Einheit und Struktur](https://learn.microsoft.com/windows-hardware/drivers/ddi/d3dkmthk/ns-d3dkmthk-_d3dkmt_adapter_perfdata).
 
 Die Anwendung startet als normaler Benutzer (`asInvoker`). Windows-Update,
 Prefetch, Shader-Caches, Browserprofile, Downloads, Dokumente und Spielstände

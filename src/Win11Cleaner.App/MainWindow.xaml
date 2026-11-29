@@ -217,7 +217,41 @@
                                         Click="OpenTaskManager_Click" />
                             </Grid>
                         </Border>
-                        <TextBlock Text="Temperaturmessung: Nicht verfügbar" Style="{StaticResource MetaText}" />
+                        <Border x:Name="GpuTemperaturePanel" Style="{StaticResource Panel}" Margin="0,0,0,20">
+                            <StackPanel>
+                                <WrapPanel Margin="0,0,0,12">
+                                    <TextBlock Text="GPU-Temperatur" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" Margin="0,0,16,8" />
+                                    <Button x:Name="ReadGpuButton" Content="Temperatur _abfragen" Click="ReadGpuTemperatures_Click"
+                                            IsEnabled="{Binding CanReadGpuTemperature}" Margin="0,0,0,8"
+                                            AutomationProperties.Name="GPU-Temperatur einmalig abfragen" />
+                                </WrapPanel>
+                                <TextBlock Text="Treiberwerte auf Anfrage. Eine Abfrage kann eine ruhende GPU kurz aufwecken. Kein Dauer-Monitoring."
+                                           Style="{StaticResource SecondaryText}" Margin="0,0,0,12" />
+                                <TextBlock x:Name="GpuStatusText" Text="{Binding GpuStatus}" Style="{StaticResource MetaText}" AutomationProperties.LiveSetting="Polite" />
+                                <ItemsControl ItemsSource="{Binding GpuRows}" Margin="0,8,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,12">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Margin="0,0,16,0">
+                                                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" FontWeight="Medium" />
+                                                        <TextBlock Text="{Binding Status}" Style="{StaticResource MetaText}" Margin="0,4,0,0" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Temperature}" FontSize="20"
+                                                               Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="CPU-Package- und Hotspot-Temperaturen werden nicht ermittelt. Treiberwerte können älter als der Abfragezeitpunkt sein."
+                                           Style="{StaticResource MetaText}" Margin="0,12,0,0" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
 
@@ -635,7 +669,7 @@
                                    Style="{StaticResource SecondaryText}" Margin="0,12,0,24" />
 
                         <TextBlock Text="Temperaturen" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="Temperaturmessung ist in dieser Version nicht verfügbar. Es werden keine Sensortreiber installiert. Eine geringere Hintergrundlast kann Leistungsaufnahme und Abwärme reduzieren; eine bestimmte Temperatur oder zusätzliche Bilder pro Sekunde werden nicht versprochen."
+                        <TextBlock Text="Die Übersicht fragt GPU-Temperaturen auf Wunsch über den vorhandenen Windows-Grafiktreiber ab. Nicht unterstützte Sensoren bleiben ohne Wert. CPU-Package- und Hotspot-Temperaturen werden nicht ermittelt. Es werden keine Sensortreiber installiert. Eine bestimmte Temperatur oder zusätzliche Bilder pro Sekunde werden nicht versprochen."
                                    Style="{StaticResource SecondaryText}" Margin="0,12,0,24" />
 
                         <TextBlock Text="Lüftersteuerung" Style="{StaticResource SectionTitle}" />

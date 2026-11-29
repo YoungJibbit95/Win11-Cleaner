@@ -9,6 +9,7 @@ if (args.Length == 1 && args[0] == "--background-test-helper")
 }
 var suite = new TestSuite();
 MonitoringTests.Register(suite);
+GpuTemperatureTests.Register(suite);
 CleanupTests.Register(suite);
 BackgroundTests.Register(suite);
 StartupTests.Register(suite);

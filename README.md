@@ -10,10 +10,10 @@ Die Anwendung steuert keine Lüfter und verändert keine Lüfterkurven.
 Öffne die [offiziellen Releases](https://github.com/YoungJibbit95/Win11-Cleaner/releases/latest)
 und wähle das passende Paket für **Windows 11 x64**:
 
-| Paket für Version 2.1.0 | Für wen? |
+| Paket für Version 2.2.0 | Für wen? |
 | --- | --- |
-| `Win11Cleaner-2.1.0-win-x64-portable.zip` | Empfohlen. Enthält die benötigte .NET-Laufzeit; keine Installation der App oder einer zusätzlichen Runtime erforderlich. |
-| `Win11Cleaner-2.1.0-win-x64-framework-dependent.zip` | Kleinerer Download, wenn die [.NET 10 Desktop Runtime für Windows x64](https://dotnet.microsoft.com/download/dotnet/10.0) bereits installiert ist. |
+| `Win11Cleaner-2.2.0-win-x64-portable.zip` | Empfohlen. Enthält die benötigte .NET-Laufzeit; keine Installation der App oder einer zusätzlichen Runtime erforderlich. |
+| `Win11Cleaner-2.2.0-win-x64-framework-dependent.zip` | Kleinerer Download, wenn die [.NET 10 Desktop Runtime für Windows x64](https://dotnet.microsoft.com/download/dotnet/10.0) bereits installiert ist. |
 
 1. Lade das ZIP und `SHA256SUMS.txt` aus demselben Release.
 2. Prüfe die Datei wie im [Benutzerhandbuch](docs/user-guide.md#download-prüfen) beschrieben.
@@ -74,8 +74,10 @@ der nächsten Anmeldung. Andere Einträge und Startquellen verwaltest du über
 Weniger Hintergrundarbeit kann die Leistungsaufnahme und Abwärme reduzieren.
 Eine reine Dateibereinigung garantiert weder niedrigere Temperaturen noch mehr
 FPS. Der CPU-Vergleich zeigt beobachtete Gesamtlast mit Messzeiten; er belegt keine
-ursächliche Leistungssteigerung. **Temperaturmessung ist in dieser Version nicht
-verfügbar.**
+ursächliche Leistungssteigerung. **GPU-Temperatur** fragt in der Übersicht auf
+Wunsch den vorhandenen Grafiktreiber ab. Die Verfügbarkeit hängt von Hardware
+und Treiber ab; CPU-Package und Hotspot werden nicht gemessen. Die App fragt
+Sensoren nicht automatisch ab und installiert keine Treiber.
 
 Persönliche Dokumente, Downloads, Spielstände, Browserprofile, Shader-Caches,
 Prefetch und Windows-Update-Daten gehören nicht zur Bereinigung. Es gibt keine
@@ -90,7 +92,7 @@ CPU-Vergleich bleiben dann so lange wie nötig aktiv. Daten werden lokal verarbe
 ## Anleitung und Projektinformationen
 
 - [Benutzerhandbuch: Bedienung, Wiederherstellung, Aktualisierung und Entfernen](docs/user-guide.md)
-- [Änderungen in Version 2.1.0](CHANGELOG.md)
+- [Änderungen in Version 2.2.0](CHANGELOG.md)
 - [Architektur und Windows-APIs](docs/architecture.md)
 - [Sicherheitsmodell der Bereinigung](docs/safety-model.md)
 - [Profile, Autostart und Wiederherstellung](docs/performance-and-recovery.md)

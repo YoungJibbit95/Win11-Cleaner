@@ -55,6 +55,15 @@
                             <TextBlock Text="Systemlast" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
                         </StackPanel>
                     </ListBoxItem>
+                    <ListBoxItem Tag="history" AutomationProperties.Name="Verlauf">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Width="16" Height="16" Margin="0,0,12,0" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                  StrokeThickness="1.5" StrokeLineJoin="Round"
+                                  Data="M2,5 A6,6 0 1 1 2,11 M1,1 V5 H5 M8,4 V8 L11,10" />
+                            <TextBlock Text="Verlauf" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+                        </StackPanel>
+                    </ListBoxItem>
                     <ListBoxItem Tag="about" AutomationProperties.Name="Informationen">
                         <StackPanel Orientation="Horizontal">
                             <Path Width="16" Height="16" Margin="0,0,12,0" Stretch="Uniform"
@@ -68,7 +77,7 @@
                 <Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="0,1,0,0" Padding="12,16,12,0">
                     <StackPanel>
-                        <TextBlock Text="Lokale Analyse" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" />
+                        <TextBlock Text="Lokal auf deinem PC" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" />
                         <TextBlock Text="Dein PC. Deine Entscheidungen" Style="{StaticResource MetaText}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
@@ -203,14 +212,14 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Margin="0,0,20,0">
-                                <TextBlock Text="Speicher analysieren" Style="{StaticResource PageTitle}" />
-                                <TextBlock Text="Erst prüfen, was auf deinem PC liegt" Style="{StaticResource SecondaryText}" />
+                                <TextBlock Text="Speicher freigeben" Style="{StaticResource PageTitle}" />
+                                <TextBlock Text="Analysieren, Auswahl prüfen, bewusst bereinigen" Style="{StaticResource SecondaryText}" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Content="A_bbrechen" Click="Cancel_Click" IsEnabled="{Binding CanCancel}" Margin="0,0,8,0"
-                                        AutomationProperties.Name="Analyse abbrechen" />
+                                        AutomationProperties.Name="Laufende Aktion abbrechen" />
                                 <Button Content="_Analysieren" Click="Analyze_Click" IsEnabled="{Binding CanScan}"
-                                        Style="{StaticResource PrimaryButton}" AutomationProperties.Name="Speicher analysieren" />
+                                        AutomationProperties.Name="Speicher analysieren" />
                             </StackPanel>
                         </Grid>
                         <Border Style="{StaticResource Panel}" Margin="0,0,0,24">
@@ -220,7 +229,7 @@
                                 <TextBlock Text="{Binding ScanProgressText}" Style="{StaticResource MetaText}" Margin="0,8,0,0" />
                                 <ProgressBar IsIndeterminate="{Binding IsBusy}" Height="4" Margin="0,12,0,0"
                                              Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource RaisedBrush}"
-                                             BorderThickness="0" AutomationProperties.Name="Analyse läuft">
+                                             BorderThickness="0" AutomationProperties.Name="Aktion läuft">
                                     <ProgressBar.Style>
                                         <Style TargetType="ProgressBar">
                                             <Setter Property="Visibility" Value="Collapsed" />
@@ -235,13 +244,28 @@
                             </StackPanel>
                         </Border>
 
-                        <TextBlock Text="Geprüfte Bereiche" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                        <Expander Header="Hinweise zur Analyse" Margin="0,0,0,24"
+                                  AutomationProperties.Name="Hinweise und übersprungene Bereiche der Analyse">
+                            <TextBlock Text="{Binding ScanNotes}" Style="{StaticResource SecondaryText}" />
+                        </Expander>
+
+                        <TextBlock Text="Bereiche auswählen" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
                         <TextBlock Text="Benutzer-Temp ab 7 Tagen und ältere Fehlerberichte. Die Analyse löscht keine Dateien"
                                    Style="{StaticResource SecondaryText}" Margin="0,0,0,16" />
-                        <DataGrid x:Name="CategoryGrid" ItemsSource="{Binding Categories}" Height="200"
+                        <DataGrid x:Name="CategoryGrid" ItemsSource="{Binding Categories}" Height="240"
                                   SelectedItem="{Binding SelectedCategory, Mode=TwoWay}" RowHeight="64"
-                                  AutomationProperties.Name="Analysierte Speicherbereiche" Margin="0,0,0,24">
+                                  AutomationProperties.Name="Speicherbereiche für die Bereinigung auswählen" Margin="0,0,0,16">
                             <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="Auswahl" Width="72" CanUserSort="False">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                      IsEnabled="{Binding DataContext.CanScan, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                      AutomationProperties.Name="{Binding Name}" ToolTip="Für die Bereinigung auswählen" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                                 <DataGridTemplateColumn Header="Bereich" Width="*" SortMemberPath="Name" ClipboardContentBinding="{Binding Name}">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
@@ -261,13 +285,25 @@
                             </DataGrid.Columns>
                         </DataGrid>
 
+                        <Grid Margin="0,0,0,24">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding SelectedSummary}" Style="{StaticResource SecondaryText}"
+                                       VerticalAlignment="Center" Margin="0,0,20,0" />
+                            <Button Grid.Column="1" Content="Auswahl _prüfen" Click="ReviewCleanup_Click"
+                                    Style="{StaticResource PrimaryButton}" IsEnabled="{Binding CanReviewCleanup}"
+                                    AutomationProperties.Name="Ausgewählte Dateien vor dem Löschen prüfen" />
+                        </Grid>
+
                         <Grid Margin="0,0,0,12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Dateivorschau" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Grid.Column="1" Text="Bereich oben auswählen" Style="{StaticResource MetaText}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="Eine Zeile oben zeigt ihre Dateien" Style="{StaticResource MetaText}" VerticalAlignment="Center" />
                         </Grid>
                         <DataGrid x:Name="FileGrid" ItemsSource="{Binding Files}" Height="248"
                                   AutomationProperties.Name="Dateivorschau des ausgewählten Speicherbereichs">
@@ -329,6 +365,63 @@
                                Style="{StaticResource MetaText}" Margin="0,16,0,0" />
                 </Grid>
 
+                <ScrollViewer x:Name="HistoryPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                    <StackPanel Margin="0,0,4,0">
+                        <TextBlock Text="Bereinigungsverlauf" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="Aktionen, Ergebnisse und übersprungene Dateien nachvollziehen"
+                                   Style="{StaticResource SecondaryText}" Margin="0,0,0,24" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
+                            <Button Content="_Aktualisieren" Click="RefreshHistory_Click" IsEnabled="{Binding CanScan}" Margin="0,0,8,0"
+                                    AutomationProperties.Name="Bereinigungsverlauf aktualisieren" />
+                            <Button Content="Bericht _exportieren" Click="ExportHistory_Click" IsEnabled="{Binding CanScan}"
+                                    Style="{StaticResource PrimaryButton}" AutomationProperties.Name="Bereinigungsbericht exportieren" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding HistoryStatus}" Style="{StaticResource SecondaryText}" Margin="0,0,0,16" />
+                        <DataGrid x:Name="HistoryGrid" ItemsSource="{Binding History}" Height="224"
+                                  SelectedItem="{Binding SelectedHistory, Mode=TwoWay}"
+                                  AutomationProperties.Name="Bereinigungsaktionen" Margin="0,0,0,24">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Zeitpunkt" Binding="{Binding When}" Width="164"
+                                                    ElementStyle="{StaticResource TableText}" CanUserSort="False" />
+                                <DataGridTextColumn Header="Aktion" Binding="{Binding Action}" Width="*" MinWidth="120"
+                                                    ElementStyle="{StaticResource TableText}" />
+                                <DataGridTextColumn Header="Ergebnis" Binding="{Binding Result}" Width="2*" MinWidth="140"
+                                                    ElementStyle="{StaticResource TableText}" />
+                                <DataGridTextColumn Header="Dateigröße" Binding="{Binding BytesText}" Width="112"
+                                                    ElementStyle="{StaticResource TableNumber}" HeaderStyle="{StaticResource RightHeader}" CanUserSort="False" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Dateiergebnisse" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Grid.Column="1" Text="Eintrag oben auswählen" Style="{StaticResource MetaText}" VerticalAlignment="Center" />
+                        </Grid>
+                        <DataGrid x:Name="HistoryDetailsGrid" ItemsSource="{Binding HistoryDetails}" Height="248"
+                                  AutomationProperties.Name="Dateiergebnisse der ausgewählten Aktion">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Datei" Binding="{Binding Name}" Width="*" MinWidth="140"
+                                                    ElementStyle="{StaticResource TableText}" />
+                                <DataGridTextColumn Header="Ergebnis" Binding="{Binding Outcome}" Width="144"
+                                                    ElementStyle="{StaticResource TableText}" />
+                                <DataGridTemplateColumn Header="Hinweis" Width="2*" MinWidth="180" SortMemberPath="Message" ClipboardContentBinding="{Binding Message}">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Message}" ToolTip="{Binding Message}"
+                                                       Style="{StaticResource TableText}" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Text="Dateigrößen sind logische Größen. Der tatsächlich freie Laufwerksspeicher kann davon abweichen"
+                                   Style="{StaticResource MetaText}" Margin="0,12,0,0" />
+                    </StackPanel>
+                </ScrollViewer>
+
                 <ScrollViewer x:Name="AboutPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled" Focusable="False">
                     <StackPanel MaxWidth="840" HorizontalAlignment="Left" Margin="0,0,4,0">
@@ -341,8 +434,10 @@
 
                         <Border Style="{StaticResource Panel}" Margin="0,0,0,24">
                             <StackPanel>
-                                <TextBlock Text="Diese Version analysiert ausschließlich" Style="{StaticResource SectionTitle}" />
-                                <TextBlock Text="Es werden keine Dateien gelöscht, Programme beendet oder Windows-Einstellungen verändert. Die Schaltflächen für Windows-Werkzeuge öffnen die jeweiligen Systemansichten."
+                                <TextBlock Text="Bereinigung nach deiner Bestätigung" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="Wähle nach der Analyse die gewünschten Bereiche aus und öffne die Dateivorschau. Erst nach deiner ausdrücklichen Bestätigung werden die im Plan enthaltenen geeigneten älteren Dateien endgültig gelöscht. Sie landen nicht im Papierkorb und lassen sich mit diesem Werkzeug nicht wiederherstellen."
+                                           Style="{StaticResource SecondaryText}" Margin="0,12,0,0" />
+                                <TextBlock Text="Geänderte, gesperrte oder nicht sicher zugängliche Dateien werden übersprungen. Der Verlauf zeigt das Ergebnis und einzelne Dateihinweise. Die angegebene Menge ist die Summe logischer Dateigrößen und keine Garantie für exakt so viel zusätzlichen freien Laufwerksspeicher."
                                            Style="{StaticResource SecondaryText}" Margin="0,12,0,0" />
                             </StackPanel>
                         </Border>

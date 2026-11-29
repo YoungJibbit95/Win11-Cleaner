@@ -195,9 +195,15 @@ public sealed class CleanupScanner
                                 Issue(target, entry.FullName, "Vorschaulimit erreicht. Das Ergebnis ist unvollständig.", ScanIssueKind.LimitReached);
                                 break;
                             }
+                            if (file.Length > long.MaxValue - totalBytes)
+                            {
+                                truncated = true;
+                                Issue(target, entry.FullName, "Das Gesamtgrößenlimit ist erreicht. Das Ergebnis ist unvollständig.", ScanIssueKind.LimitReached);
+                                break;
+                            }
                             candidates.Add(new CleanupCandidate(target.Id, file.FullName, file.Length,
                                 file.LastWriteTimeUtc, file.CreationTimeUtc));
-                            totalBytes = checked(totalBytes + file.Length);
+                            totalBytes += file.Length;
                             Report();
                         }
                         catch (UnauthorizedAccessException)

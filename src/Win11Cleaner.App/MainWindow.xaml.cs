@@ -5,7 +5,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Win11Cleaner.Core.Cleanup;
+using Win11Cleaner.Core.History;
 using Win11Cleaner.Windows;
+using Win11Cleaner.Windows.Cleanup;
 using Win11Cleaner.Windows.Monitoring;
 
 namespace Win11Cleaner.App;
@@ -13,6 +15,8 @@ namespace Win11Cleaner.App;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _model;
+    private readonly NativeCleanupService _cleanup = new();
+    private readonly ActionHistoryStore? _history;
     private readonly SystemMonitor _system = new();
     private readonly ProcessMonitor _processes = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(3) };
@@ -24,11 +28,19 @@ public partial class MainWindow : Window
     private readonly bool _smokeMode;
     private bool _loaded;
     private string _page = "overview";
+    private bool _closeAfterOperation;
 
     public MainWindow(bool smokeMode = false)
     {
         _smokeMode = smokeMode;
-        _model = new(CleanupTargets.CreateDefault());
+        _model = new(_cleanup.Targets);
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(local)) _history = new(Path.Combine(local, "Win11Cleaner"));
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+        { _model.HistoryStatus = "Verlauf nicht verfügbar: " + error.Message; }
         InitializeComponent();
         DataContext = _model;
         _timer.Tick += async (_, _) => await RefreshMetricsAsync();
@@ -38,12 +50,12 @@ public partial class MainWindow : Window
     {
         _loaded = true;
         if (!_smokeMode) _timer.Start();
-        await RefreshMetricsAsync();
+        await Task.WhenAll(RefreshMetricsAsync(), ReloadHistoryAsync());
     }
 
     private void Navigation_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (OverviewPage is null || StoragePage is null || ProcessesPage is null || AboutPage is null) return;
+        if (OverviewPage is null || StoragePage is null || ProcessesPage is null || AboutPage is null || HistoryPage is null) return;
         var nextPage = (Navigation.SelectedItem as ListBoxItem)?.Tag?.ToString() ?? "overview";
         if (_page != nextPage && nextPage == "processes") _resetProcesses = true;
         _page = nextPage;
@@ -51,6 +63,7 @@ public partial class MainWindow : Window
         StoragePage.Visibility = _page == "storage" ? Visibility.Visible : Visibility.Collapsed;
         ProcessesPage.Visibility = _page == "processes" ? Visibility.Visible : Visibility.Collapsed;
         AboutPage.Visibility = _page == "about" ? Visibility.Visible : Visibility.Collapsed;
+        HistoryPage.Visibility = _page == "history" ? Visibility.Visible : Visibility.Collapsed;
         if (_loaded && !_smokeMode) _ = RefreshMetricsAsync();
     }
 
@@ -98,24 +111,30 @@ public partial class MainWindow : Window
         if (_model.IsBusy) return;
         Navigation.SelectedIndex = 1;
         _model.IsBusy = true;
+        _model.BeginScan();
         _model.StatusText = "Speicher wird analysiert. Es werden keine Dateien verändert.";
-        _operation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
-        var progress = new Progress<ScanProgress>(state => _model.ScanProgressText = $"{state.TargetName} · {DisplayFormat.Count(state.VisitedFiles)} geprüft · {DisplayFormat.Bytes(state.CandidateBytes)} gefunden");
+        var operation = _operation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        var progress = new Progress<ScanProgress>(state =>
+        {
+            if (_operation == operation) _model.ScanProgressText = $"{state.TargetName} · {DisplayFormat.Count(state.VisitedFiles)} geprüft · {DisplayFormat.Bytes(state.CandidateBytes)} gefunden";
+        });
         try
         {
-            var result = await new CleanupScanner().ScanAsync(_model.Categories.Select(category => category.Target), progress, _operation.Token);
+            var result = await _cleanup.AnalyzeAsync(progress, operation.Token);
             _model.ShowScan(result);
             _model.StatusText = result.Truncated ? "Analyse am Aufwandslimit beendet. Die Vorschau zeigt ein Teilergebnis." : "Analyse abgeschlossen. Keine Dateien wurden verändert.";
             if (result.Issues.Count > 0) _model.StatusText += $" {result.Issues.Count} Pfade konnten nicht vollständig geprüft werden.";
         }
-        catch (OperationCanceledException) { _model.StatusText = "Analyse abgebrochen. Keine Dateien wurden verändert."; }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
-        { _model.StatusText = "Analyse nicht möglich: " + error.Message; }
+        catch (OperationCanceledException)
+        {
+            _model.InvalidateScan("Analyse abgebrochen. Keine Dateien wurden verändert.");
+            _model.StatusText = "Analyse abgebrochen. Keine Dateien wurden verändert.";
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        { _model.InvalidateScan("Analyse konnte nicht abgeschlossen werden."); _model.StatusText = "Analyse nicht möglich: " + error.Message; }
         finally
         {
-            _operation.Dispose(); _operation = null;
-            _model.IsBusy = false;
-            _model.ScanProgressText = "";
+            FinishOperation();
         }
     }
 
@@ -140,9 +159,25 @@ public partial class MainWindow : Window
 
     private void Window_Closing(object? sender, CancelEventArgs e)
     {
+        if (_model.IsBusy)
+        {
+            e.Cancel = true;
+            _closeAfterOperation = true;
+            _operation?.Cancel();
+            _model.StatusText = "Vorgang wird beendet und das Ergebnis gespeichert. Danach schließt das Fenster.";
+            return;
+        }
         _timer.Stop();
         _lifetime.Cancel();
         _operation?.Cancel();
+    }
+
+    private void FinishOperation()
+    {
+        _operation?.Dispose(); _operation = null;
+        _model.IsBusy = false;
+        _model.ScanProgressText = "";
+        if (_closeAfterOperation) Dispatcher.BeginInvoke(Close);
     }
 
     internal void SelectPage(string tag)

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -26,7 +27,7 @@ internal static class SmokeTest
             foreach (var size in new[] { (1280d, 840d), (1000d, 700d) })
             {
                 window.Width = size.Item1; window.Height = size.Item2;
-                foreach (var page in new[] { "overview", "storage", "processes", "about" })
+                foreach (var page in new[] { "overview", "storage", "processes", "history", "about" })
                 {
                     window.SelectPage(page);
                     await window.RefreshMetricsAsync();
@@ -40,10 +41,27 @@ internal static class SmokeTest
                     encoder.Save(file);
                 }
             }
+            var review = new CleanupReviewWindow(new CleanupReviewModel()) { Owner = window };
+            review.Show();
+            await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            var confirm = (Button)review.FindName("ConfirmDeleteButton");
+            var consent = (CheckBox)review.FindName("Acknowledgement");
+            if (confirm.IsEnabled || consent.IsChecked == true) throw new InvalidOperationException("Deletion must require explicit acknowledgement.");
+            consent.IsChecked = true;
+            await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            if (!confirm.IsEnabled) throw new InvalidOperationException("Confirmation is not connected to acknowledgement.");
+            consent.IsChecked = false;
+            review.UpdateLayout();
+            var reviewBitmap = new RenderTargetBitmap((int)review.ActualWidth, (int)review.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+            reviewBitmap.Render(review);
+            var reviewEncoder = new PngBitmapEncoder();
+            reviewEncoder.Frames.Add(BitmapFrame.Create(reviewBitmap));
+            using (var file = File.Create(Path.Combine(output, "cleanup-review.png"))) reviewEncoder.Save(file);
+            review.Close();
             listener.Flush();
             var errors = bindingLog.ToString();
             if (!string.IsNullOrWhiteSpace(errors)) throw new InvalidOperationException("WPF binding errors:\n" + errors);
-            await File.WriteAllTextAsync(Path.Combine(output, "smoke-result.txt"), "PASS: all pages rendered at 1280x840 and 1000x700; no binding errors. Live read-only Windows counters used. No cleanup performed.");
+            await File.WriteAllTextAsync(Path.Combine(output, "smoke-result.txt"), "PASS: all pages rendered at 1280x840 and 1000x700; no binding errors. Explicit cleanup consent verified. Live read-only Windows counters used. No cleanup performed.");
         }
         finally { PresentationTraceSources.DataBindingSource.Listeners.Remove(listener); }
     }

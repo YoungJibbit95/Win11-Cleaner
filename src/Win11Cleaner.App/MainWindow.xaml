@@ -325,7 +325,7 @@
                                                 ElementStyle="{StaticResource TableNumber}" HeaderStyle="{StaticResource RightHeader}" CanUserSort="False" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <TextBlock Grid.Row="3" Text="CPU-Werte sind Momentaufnahmen. Für Details und das bewusste Beenden von Programmen öffne den Task-Manager"
+                    <TextBlock Grid.Row="3" Text="{Binding ProcessStatus}"
                                Style="{StaticResource MetaText}" Margin="0,16,0,0" />
                 </Grid>
 

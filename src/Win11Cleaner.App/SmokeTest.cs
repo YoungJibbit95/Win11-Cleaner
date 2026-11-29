@@ -9,7 +9,7 @@ namespace Win11Cleaner.App;
 
 internal static class SmokeTest
 {
-    internal static async Task RunAsync(MainWindow window, string output)
+    internal static async Task RunAsync(string output)
     {
         Directory.CreateDirectory(output);
         using var bindingLog = new StringWriter();
@@ -18,6 +18,10 @@ internal static class SmokeTest
         PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
         try
         {
+            var window = new MainWindow(smokeMode: true);
+            Application.Current.MainWindow = window;
+            window.Show();
+            await window.RefreshMetricsAsync();
             await Task.Delay(500);
             foreach (var size in new[] { (1280d, 840d), (1000d, 700d) })
             {

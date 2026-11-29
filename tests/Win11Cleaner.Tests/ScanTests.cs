@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
 using Win11Cleaner.Core.Cleanup;
 using static Win11Cleaner.Tests.TestSuite;
 
@@ -131,8 +133,7 @@ public static class ScanTests
         using var fixture = new Fixture();
         using var outside = new Fixture();
         outside.File("keep.tmp", "outside");
-        var link = Path.Combine(fixture.Root, "link");
-        CreateDirectoryLink(link, outside.Root);
+        var link = fixture.Link("link", outside.Root);
         var result = await new CleanupScanner().ScanAsync([fixture.Target() with { RootPath = link }]);
         Equal(0, result.Candidates.Count);
         Assert(result.Issues.Any(issue => issue.Kind == ScanIssueKind.LinkSkipped));
@@ -143,8 +144,7 @@ public static class ScanTests
         using var fixture = new Fixture();
         using var outside = new Fixture();
         outside.File(Path.Combine("child", "keep.tmp"), "outside");
-        var link = Path.Combine(fixture.Root, "link");
-        CreateDirectoryLink(link, outside.Root);
+        var link = fixture.Link("link", outside.Root);
         var result = await new CleanupScanner().ScanAsync([fixture.Target() with { RootPath = Path.Combine(link, "child") }]);
         Equal(0, result.Candidates.Count);
         Assert(result.Issues.Any(issue => issue.Kind == ScanIssueKind.LinkSkipped));
@@ -156,8 +156,8 @@ public static class ScanTests
         using var outside = new Fixture();
         fixture.File("included.tmp", "inside");
         outside.File("keep.tmp", "outside");
-        CreateDirectoryLink(Path.Combine(fixture.Root, "escape"), outside.Root);
-        CreateDirectoryLink(Path.Combine(fixture.Root, "cycle"), fixture.Root);
+        fixture.Link("escape", outside.Root);
+        fixture.Link("cycle", fixture.Root);
         var result = await new CleanupScanner().ScanAsync([fixture.Target()]);
         Equal(1, result.Candidates.Count);
         Equal(6L, result.TotalBytes);
@@ -316,11 +316,20 @@ public static class ScanTests
 
     private sealed class Fixture : IDisposable
     {
+        private readonly List<string> directoryLinks = [];
         public string Root { get; } = Path.Combine(Path.GetTempPath(), "Win11Cleaner.Tests", Guid.NewGuid().ToString("N"));
 
         public Fixture() => Directory.CreateDirectory(Root);
 
         public CleanupTarget Target() => new("fixture", "Testdateien", "Isolierte Testdaten", Root, TimeSpan.FromDays(7));
+
+        public string Link(string name, string target)
+        {
+            var path = Path.Combine(Root, name);
+            CreateDirectoryLink(path, target);
+            directoryLinks.Add(path);
+            return path;
+        }
 
         public string File(string relativePath, string contents, int daysOld = 10)
         {
@@ -333,7 +342,25 @@ public static class ScanTests
 
         public void Dispose()
         {
+            // Unlink junctions themselves before recursive teardown, including dangling links
+            // whose target fixture has already been disposed. Never enumerate through them.
+            foreach (var link in directoryLinks.AsEnumerable().Reverse())
+            {
+                if (OperatingSystem.IsWindows())
+                {
+                    if (!RemoveDirectoryW(link))
+                        throw new Win32Exception(Marshal.GetLastWin32Error(), $"Could not remove fixture junction {link}.");
+                }
+                else
+                {
+                    System.IO.File.Delete(link);
+                }
+            }
             if (Directory.Exists(Root)) Directory.Delete(Root, recursive: true);
         }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool RemoveDirectoryW(string path);
     }
 }

@@ -18,12 +18,16 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(3) };
     private readonly CancellationTokenSource _lifetime = new();
     private CancellationTokenSource? _operation;
-    private bool _sampling;
+    private Task _samplingTask = Task.CompletedTask;
+    private bool _resetSystem;
+    private bool _resetProcesses;
+    private readonly bool _smokeMode;
     private bool _loaded;
     private string _page = "overview";
 
-    public MainWindow()
+    public MainWindow(bool smokeMode = false)
     {
+        _smokeMode = smokeMode;
         _model = new(CleanupTargets.CreateDefault());
         InitializeComponent();
         DataContext = _model;
@@ -33,7 +37,7 @@ public partial class MainWindow : Window
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
         _loaded = true;
-        _timer.Start();
+        if (!_smokeMode) _timer.Start();
         await RefreshMetricsAsync();
     }
 
@@ -41,33 +45,52 @@ public partial class MainWindow : Window
     {
         if (OverviewPage is null || StoragePage is null || ProcessesPage is null || AboutPage is null) return;
         var nextPage = (Navigation.SelectedItem as ListBoxItem)?.Tag?.ToString() ?? "overview";
-        if (_page != nextPage && nextPage == "processes") _processes.Reset();
+        if (_page != nextPage && nextPage == "processes") _resetProcesses = true;
         _page = nextPage;
         OverviewPage.Visibility = _page == "overview" ? Visibility.Visible : Visibility.Collapsed;
         StoragePage.Visibility = _page == "storage" ? Visibility.Visible : Visibility.Collapsed;
         ProcessesPage.Visibility = _page == "processes" ? Visibility.Visible : Visibility.Collapsed;
         AboutPage.Visibility = _page == "about" ? Visibility.Visible : Visibility.Collapsed;
-        if (_loaded) _ = RefreshMetricsAsync();
+        if (_loaded && !_smokeMode) _ = RefreshMetricsAsync();
     }
 
-    internal async Task RefreshMetricsAsync()
+    internal Task RefreshMetricsAsync()
     {
-        if (_sampling || _lifetime.IsCancellationRequested || WindowState == WindowState.Minimized) return;
-        _sampling = true;
+        if (!_samplingTask.IsCompleted) return _samplingTask;
+        if (_lifetime.IsCancellationRequested || WindowState == WindowState.Minimized) return Task.CompletedTask;
+        _samplingTask = CaptureMetricsAsync();
+        return _samplingTask;
+    }
+
+    private async Task CaptureMetricsAsync()
+    {
         try
         {
             var includeProcesses = _page == "processes";
-            var snapshot = await Task.Run(() => (_system.Capture(), includeProcesses ? _processes.Capture() : null), _lifetime.Token);
+            var resetSystem = _resetSystem;
+            var resetProcesses = _resetProcesses;
+            _resetSystem = false; _resetProcesses = false;
+            var snapshot = await Task.Run(() =>
+            {
+                if (resetSystem) _system.Reset();
+                if (resetProcesses) _processes.Reset();
+                return (_system.Capture(), includeProcesses ? _processes.Capture() : null);
+            }, _lifetime.Token);
             if (_lifetime.IsCancellationRequested) return;
             _model.ShowSystem(snapshot.Item1);
-            if (snapshot.Item2 is not null) _model.ShowProcesses(snapshot.Item2);
+            if (snapshot.Item2 is not null)
+            {
+                _model.ShowProcesses(snapshot.Item2);
+                _model.ProcessStatus = _processes.Error ?? $"{snapshot.Item2.Count} Prozesse · {_processes.SkippedProcesses} geschützt oder nicht verfügbar · gemessen {_processes.MeasuredAt?.LocalDateTime:HH:mm:ss}";
+                if (_processes.Truncated) _model.ProcessStatus += " · Teilergebnis: Prozesslimit erreicht";
+                _model.ProcessStatus += ". CPU-Werte beziehen sich auf die gesamte CPU; neue Prozesse benötigen zwei Messpunkte.";
+            }
         }
         catch (OperationCanceledException) { }
         catch (Exception error) when (error is Win32Exception or IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             _model.StatusText = "Messung nicht verfügbar: " + error.Message;
         }
-        finally { _sampling = false; }
     }
 
     private async void Analyze_Click(object sender, RoutedEventArgs e)
@@ -112,7 +135,7 @@ public partial class MainWindow : Window
     {
         if (!_loaded) return;
         if (WindowState == WindowState.Minimized) _timer.Stop();
-        else { _system.Reset(); _processes.Reset(); _timer.Start(); _ = RefreshMetricsAsync(); }
+        else { _resetSystem = true; _resetProcesses = true; if (!_smokeMode) _timer.Start(); _ = RefreshMetricsAsync(); }
     }
 
     private void Window_Closing(object? sender, CancelEventArgs e)

@@ -76,6 +76,7 @@ public sealed class MainViewModel : ObservableObject
     private bool _isBusy;
     private string _statusText = "Bereit. Die Analyse verändert keine Dateien.";
     private string _scanProgressText = "";
+    private string _processStatus = "Noch keine Prozessmessung. CPU-Werte benötigen zwei Messpunkte.";
     private CategoryViewModel? _selectedCategory;
     private readonly Queue<double> _cpuHistory = new();
     public CleanupScan? Scan { get; private set; }
@@ -94,6 +95,7 @@ public sealed class MainViewModel : ObservableObject
     public bool CanCancel => IsBusy;
     public string StatusText { get => _statusText; set => Set(ref _statusText, value); }
     public string ScanProgressText { get => _scanProgressText; set => Set(ref _scanProgressText, value); }
+    public string ProcessStatus { get => _processStatus; set => Set(ref _processStatus, value); }
     public ObservableCollection<CategoryViewModel> Categories { get; } = [];
     public ObservableCollection<CandidateViewModel> Files { get; } = [];
     public ObservableCollection<ProcessViewModel> Processes { get; } = [];
@@ -112,7 +114,7 @@ public sealed class MainViewModel : ObservableObject
     public void ShowSystem(SystemSnapshot snapshot)
     {
         CpuText = DisplayFormat.Percent(snapshot.CpuPercent);
-        CpuCaption = snapshot.CpuPercent.HasValue ? "Gesamte CPU · Verlauf bis 3 Minuten" : "Zweite Messung wird abgewartet";
+        CpuCaption = snapshot.CpuPercent.HasValue ? "Gesamte CPU · letzte Messungen" : "Zweite Messung wird abgewartet";
         var used = snapshot.TotalMemoryBytes - Math.Min(snapshot.AvailableMemoryBytes, snapshot.TotalMemoryBytes);
         MemoryText = snapshot.TotalMemoryBytes == 0 ? "—" : DisplayFormat.Percent(100d * used / snapshot.TotalMemoryBytes);
         MemoryCaption = snapshot.TotalMemoryBytes == 0 ? "Nicht verfügbar" : $"{DisplayFormat.Bytes(used)} von {DisplayFormat.Bytes(snapshot.TotalMemoryBytes)}";

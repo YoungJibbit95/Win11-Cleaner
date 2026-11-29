@@ -26,18 +26,20 @@ public partial class App : Application
             }
         }
         ApplyContrast();
-        var window = new MainWindow();
-        MainWindow = window;
-        window.Show();
         if (smoke)
         {
-            try { await SmokeTest.RunAsync(window, Path.GetFullPath(e.Args[1])); Shutdown(0); }
+            try { await SmokeTest.RunAsync(Path.GetFullPath(e.Args[1])); Shutdown(0); }
             catch (Exception error)
             {
                 Directory.CreateDirectory(e.Args[1]);
                 await File.WriteAllTextAsync(Path.Combine(e.Args[1], "smoke-failure.txt"), error.ToString());
                 Shutdown(1);
             }
+        }
+        else
+        {
+            MainWindow = new MainWindow();
+            MainWindow.Show();
         }
     }
 

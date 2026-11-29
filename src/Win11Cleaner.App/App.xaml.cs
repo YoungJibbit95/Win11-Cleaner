@@ -17,11 +17,26 @@ public partial class App : Application
         var smoke = e.Args.Length == 2 && e.Args[0] == "--smoke-test";
         if (!smoke)
         {
-            using var identity = WindowsIdentity.GetCurrent();
-            _instance = new Mutex(true, @"Local\Win11Cleaner-" + identity.User?.Value, out _ownsInstance);
+            try
+            {
+                using var identity = WindowsIdentity.GetCurrent();
+                var sid = identity.User?.Value ?? throw new InvalidOperationException("Das Benutzerkonto konnte nicht geprüft werden.");
+                // Recovery files belong to the user, not to one logon session. A Local
+                // mutex would allow two sessions to overwrite each other's saved state.
+                _instance = new Mutex(false, @"Global\Win11Cleaner-" + sid);
+                try { _ownsInstance = _instance.WaitOne(0); }
+                catch (AbandonedMutexException) { _ownsInstance = true; }
+            }
+            catch (Exception error) when (error is UnauthorizedAccessException or IOException or InvalidOperationException
+                or WaitHandleCannotBeOpenedException)
+            {
+                MessageBox.Show("Die Sperre für das Benutzerkonto konnte nicht geöffnet werden. Die Anwendung startet nicht, damit Wiederherstellungsdaten geschützt bleiben.\n\n" + error.Message,
+                    "Win11 Cleaner", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Shutdown(1); return;
+            }
             if (!_ownsInstance)
             {
-                MessageBox.Show("Win11 Cleaner ist bereits geöffnet.", "Win11 Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show("Win11 Cleaner ist für dieses Benutzerkonto bereits geöffnet, möglicherweise in einer anderen Windows-Anmeldesitzung.", "Win11 Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
                 Shutdown(); return;
             }
         }

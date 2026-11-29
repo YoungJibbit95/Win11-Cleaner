@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using Win11Cleaner.Core.Monitoring;
 
 namespace Win11Cleaner.Windows.Monitoring;
 
@@ -11,7 +12,7 @@ namespace Win11Cleaner.Windows.Monitoring;
 public sealed class SystemMonitor
 {
     private readonly object _gate = new();
-    private (ulong Idle, ulong Kernel, ulong User)? _previous;
+    private (DateTimeOffset At, ulong Idle, ulong Kernel, ulong User)? _previous;
     private readonly int _processorCount = NativeMonitoring.GetLogicalProcessorCount();
 
     public SystemSnapshot Capture()
@@ -20,6 +21,7 @@ public sealed class SystemMonitor
         {
             var errors = new List<string>(3);
             double? cpu = null;
+            CpuObservation? observation = null;
             // GetSystemTimes is limited to one processor group above 64 processors.
             // Do not present a partial group's load as the entire machine's load.
             if (_processorCount > 64)
@@ -29,10 +31,13 @@ public sealed class SystemMonitor
             }
             else if (NativeMonitoring.GetSystemTimes(out var idle, out var kernel, out var user))
             {
+                var observedAt = DateTimeOffset.UtcNow;
                 if (_previous is { } previous)
-                    cpu = CpuUsageCalculator.SystemPercent(previous.Idle, previous.Kernel,
+                    observation = CpuUsageCalculator.SystemObservation(previous.At, observedAt,
+                        previous.Idle, previous.Kernel,
                         previous.User, idle.Ticks, kernel.Ticks, user.Ticks);
-                _previous = (idle.Ticks, kernel.Ticks, user.Ticks);
+                if (observation is not null) cpu = (double)observation.BusyTicks / observation.TotalTicks * 100;
+                _previous = (observedAt, idle.Ticks, kernel.Ticks, user.Ticks);
             }
             else
             {
@@ -83,7 +88,8 @@ public sealed class SystemMonitor
             }
 
             return new SystemSnapshot(DateTimeOffset.Now, cpu, totalMemory, availableMemory,
-                diskTotal, diskFree, diskName, errors.Count == 0 ? null : string.Join(" ", errors));
+                diskTotal, diskFree, diskName, errors.Count == 0 ? null : string.Join(" ", errors))
+            { CpuObservation = observation };
         }
     }
 

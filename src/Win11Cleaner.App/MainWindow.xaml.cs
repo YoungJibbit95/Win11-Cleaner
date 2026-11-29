@@ -41,21 +41,30 @@ public partial class MainWindow : Window
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
         { _model.HistoryStatus = "Verlauf nicht verfügbar: " + error.Message; }
+        InitializePerformance(local);
         InitializeComponent();
         DataContext = _model;
+        // Reserve startup before the window can accept a destructive action.
+        _model.IsBusy = true;
         _timer.Tick += async (_, _) => await RefreshMetricsAsync();
     }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
         _loaded = true;
+        _model.IsBusy = false;
+        // This reserves the operation synchronously before its first await. Recovery
+        // must not lose a race against an analysis started during initial telemetry.
+        await RecoverBackgroundAsync();
         if (!_smokeMode) _timer.Start();
         await Task.WhenAll(RefreshMetricsAsync(), ReloadHistoryAsync());
+        await LoadPerformancePageAsync();
     }
 
     private void Navigation_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (OverviewPage is null || StoragePage is null || ProcessesPage is null || AboutPage is null || HistoryPage is null) return;
+        if (OverviewPage is null || StoragePage is null || ProcessesPage is null || AboutPage is null
+            || HistoryPage is null || ProfilesPage is null || AutostartPage is null) return;
         var nextPage = (Navigation.SelectedItem as ListBoxItem)?.Tag?.ToString() ?? "overview";
         if (_page != nextPage && nextPage == "processes") _resetProcesses = true;
         _page = nextPage;
@@ -64,13 +73,15 @@ public partial class MainWindow : Window
         ProcessesPage.Visibility = _page == "processes" ? Visibility.Visible : Visibility.Collapsed;
         AboutPage.Visibility = _page == "about" ? Visibility.Visible : Visibility.Collapsed;
         HistoryPage.Visibility = _page == "history" ? Visibility.Visible : Visibility.Collapsed;
-        if (_loaded && !_smokeMode) _ = RefreshMetricsAsync();
+        ProfilesPage.Visibility = _page == "profiles" ? Visibility.Visible : Visibility.Collapsed;
+        AutostartPage.Visibility = _page == "startup" ? Visibility.Visible : Visibility.Collapsed;
+        if (_loaded && !_smokeMode) { _ = RefreshMetricsAsync(); _ = LoadPerformancePageAsync(); }
     }
 
     internal Task RefreshMetricsAsync()
     {
         if (!_samplingTask.IsCompleted) return _samplingTask;
-        if (_lifetime.IsCancellationRequested || WindowState == WindowState.Minimized) return Task.CompletedTask;
+        if (_lifetime.IsCancellationRequested || (WindowState == WindowState.Minimized && _comparisonEpoch is null)) return Task.CompletedTask;
         _samplingTask = CaptureMetricsAsync();
         return _samplingTask;
     }
@@ -79,7 +90,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            var includeProcesses = _page == "processes";
+            var includeProcesses = _page == "processes" && WindowState != WindowState.Minimized;
             var resetSystem = _resetSystem;
             var resetProcesses = _resetProcesses;
             _resetSystem = false; _resetProcesses = false;
@@ -91,6 +102,7 @@ public partial class MainWindow : Window
             }, _lifetime.Token);
             if (_lifetime.IsCancellationRequested) return;
             _model.ShowSystem(snapshot.Item1);
+            ObserveCpu(snapshot.Item1.MeasuredAt, snapshot.Item1.CpuObservation);
             if (snapshot.Item2 is not null)
             {
                 _model.ShowProcesses(snapshot.Item2);
@@ -153,12 +165,22 @@ public partial class MainWindow : Window
     private void Window_StateChanged(object sender, EventArgs e)
     {
         if (!_loaded) return;
-        if (WindowState == WindowState.Minimized) _timer.Stop();
-        else { _resetSystem = true; _resetProcesses = true; if (!_smokeMode) _timer.Start(); _ = RefreshMetricsAsync(); }
+        if (WindowState == WindowState.Minimized)
+        {
+            if (_comparisonEpoch is null) _timer.Stop();
+        }
+        else
+        {
+            if (_comparisonEpoch is null) _resetSystem = true;
+            _resetProcesses = true;
+            if (!_smokeMode) _timer.Start();
+            _ = RefreshMetricsAsync();
+        }
     }
 
-    private void Window_Closing(object? sender, CancelEventArgs e)
+    private async void Window_Closing(object? sender, CancelEventArgs e)
     {
+        if (_closingRestore) { e.Cancel = true; return; }
         if (_model.IsBusy)
         {
             e.Cancel = true;
@@ -167,7 +189,21 @@ public partial class MainWindow : Window
             _model.StatusText = "Vorgang wird beendet und das Ergebnis gespeichert. Danach schließt das Fenster.";
             return;
         }
+        if (!_closeApproved && !_smokeMode && _background?.HasActiveChanges == true)
+        {
+            e.Cancel = true;
+            _closingRestore = true;
+            _closeAfterOperation = false;
+            var restored = await RestoreBeforeCloseAsync();
+            _closingRestore = false;
+            if (restored || MessageBox.Show(this,
+                    "Ein Teil der Prozesseinstellungen konnte noch nicht zurückgenommen werden. Die Sicherung bleibt für den nächsten Start erhalten. Trotzdem schließen?\n\n" + _model.ProfileStatus,
+                    "Wiederherstellung noch offen", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes)
+            { _closeApproved = true; Close(); }
+            return;
+        }
         _timer.Stop();
+        _profileTimer.Stop();
         _lifetime.Cancel();
         _operation?.Cancel();
     }

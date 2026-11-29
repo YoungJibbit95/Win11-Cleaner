@@ -37,11 +37,22 @@ gesperrter, veränderter und verlinkter Dateien; keine rekursive Verzeichnislös
 
 ## Schritt 3: Hintergrundlast, Autostart und Profile
 
-- Ausgewählte normale Benutzeranwendungen geordnet schließen, ohne Zwangsabbruch.
-- Autostarts sichtbar machen und ausgewählte unterstützte Änderungen rückgängig machen.
-- Vorhandene Windows-Energiepläne bewusst wählen; vorherigen Zustand sichern.
-- Gaming-/Desktop-Sitzung mit ausdrücklichen Änderungen und Wiederherstellung.
-- Vorher-/Nachher-Messung mit klaren Messbedingungen und Grenzen.
+- Nur ausdrücklich ausgewählte, unterstützte Hintergrundprogramme mit Windows-EcoQoS
+  behandeln. Desktop verwendet EcoQoS; Gaming kann zusätzlich normale CPU-Priorität
+  auf „Unter normal“ senken. Spiele, Audio-/Anrufprogramme und Sicherheitsprozesse
+  gehören nicht zur Freigabeliste.
+- Ausgangswerte vor der ersten Änderung dauerhaft sichern. Beim Beenden, beim
+  nächsten Start nach einem Abbruch und bei Vordergrundnutzung wiederherstellen;
+  erkannte fremde Änderungen erhalten und Konflikte sichtbar melden.
+- Autostarts sichtbar machen und unterstützte Einträge des eigenen Benutzerkontos
+  nach Vorschau deaktivieren beziehungsweise ohne Überschreiben wiederherstellen.
+- Echte CPU-Beobachtungen vor und nach der Änderung samt Zeitfenster anzeigen.
+  Wechselnde Arbeitslast erlaubt daraus keine kausale Leistungsbehauptung.
+
+Präzisierung vor der Umsetzung: Energieplanwechsel entfallen, weil ein Plan auch
+Kühlungsrichtlinien enthalten kann. Automatisches Schließen entfällt, weil dabei
+Synchronisierung oder ungespeicherte Arbeit betroffen sein könnte. Die gezielte
+Windows-Prozesseinstellung ist für diese Aufgabe der engere, rücknehmbare Eingriff.
 
 Abnahme: geschützte Prozesse/Registrierungseinträge bleiben unangetastet;
 Wiederherstellung prüft externe Änderungen; Fehler bleiben sichtbar.

@@ -80,7 +80,7 @@ public sealed record HistoryViewModel(HistoryEntry Entry)
     public string BytesText => Entry.Kind == "cleanup" ? DisplayFormat.Bytes(Entry.Bytes) : "—";
 }
 
-public sealed class MainViewModel : ObservableObject
+public sealed partial class MainViewModel : ObservableObject
 {
     private bool _isBusy;
     private string _statusText = "Bereit. Die Analyse verändert keine Dateien.";
@@ -102,7 +102,7 @@ public sealed class MainViewModel : ObservableObject
     public string ScanSummary { get; private set; } = "Noch nicht analysiert";
     public string ScanDetail { get; private set; } = "Eine Analyse zeigt alte temporäre Dateien und Fehlerberichte. Du behältst die Kontrolle.";
     public PointCollection CpuHistory { get; private set; } = [];
-    public bool IsBusy { get => _isBusy; set { if (Set(ref _isBusy, value)) { Changed(nameof(CanScan)); Changed(nameof(CanCancel)); Changed(nameof(CanReviewCleanup)); } } }
+    public bool IsBusy { get => _isBusy; set { if (Set(ref _isBusy, value)) { Changed(nameof(CanScan)); Changed(nameof(CanCancel)); Changed(nameof(CanReviewCleanup)); RefreshActionAvailability(); } } }
     public bool CanScan => !IsBusy;
     public bool CanCancel => IsBusy;
     public string StatusText { get => _statusText; set => Set(ref _statusText, value); }

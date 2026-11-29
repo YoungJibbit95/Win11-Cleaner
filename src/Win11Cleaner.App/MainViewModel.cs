@@ -83,7 +83,7 @@ public sealed record HistoryViewModel(HistoryEntry Entry)
 public sealed partial class MainViewModel : ObservableObject
 {
     private bool _isBusy;
-    private string _statusText = "Bereit. Die Analyse verändert keine Dateien.";
+    private string _statusText = "Bereit. Wähle eine Aktion; Änderungen werden vorher angezeigt.";
     private string _scanProgressText = "";
     private string _processStatus = "Noch keine Prozessmessung. CPU-Werte benötigen zwei Messpunkte.";
     private CategoryViewModel? _selectedCategory;

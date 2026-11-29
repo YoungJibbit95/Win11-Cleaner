@@ -400,7 +400,7 @@
                                         <TextBlock Text="{Binding ProfileStatus}" Style="{StaticResource SectionTitle}" />
                                         <TextBlock Text="Profil für die nächste Anpassung" Style="{StaticResource MetaText}" Margin="0,4,0,0" />
                                     </StackPanel>
-                                    <ComboBox x:Name="ProfileMode" Grid.Column="1" Width="180"
+                                    <ComboBox x:Name="ProfileMode" Grid.Column="1" Width="180" Height="40" VerticalAlignment="Center"
                                               SelectedIndex="{Binding ProfileIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                               IsEnabled="{Binding CanRefreshBackground}"
                                               AutomationProperties.Name="Profil auswählen">

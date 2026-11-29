@@ -12,6 +12,20 @@ werden ohne Hardwaremessung nicht versprochen.
 Jeder Schritt wird geplant, implementiert, geprüft und erst dann in `main`
 gemergt. Ein fehlgeschlagener Windows-Build oder Sicherheitstest blockiert den Merge.
 
+## Stand der Umsetzung
+
+| Schritt | Stand |
+| --- | --- |
+| 1. Native, lesende Grundlage | In [PR #1](https://github.com/YoungJibbit95/Win11-Cleaner/pull/1) implementiert, unter Windows und im plattformneutralen Kern geprüft und in `main` gemergt. |
+| 2. Kontrollierte Speicherbereinigung | In [PR #2](https://github.com/YoungJibbit95/Win11-Cleaner/pull/2) implementiert, einschließlich nativer Datei- und Speicherungstests geprüft und in `main` gemergt. |
+| 3. Hintergrundlast, Autostart und Profile | In [PR #3](https://github.com/YoungJibbit95/Win11-Cleaner/pull/3) implementiert, einschließlich Wiederherstellung und konkurrierender Registry-Änderungen geprüft und in `main` gemergt. |
+| 4. Bedienbarkeit, Auslieferung und Abschlussprüfung | Implementiert. Windows-, UI- und Paketprüfungen sowie die Freigabe sind in [PR #4](https://github.com/YoungJibbit95/Win11-Cleaner/pull/4) nachvollziehbar. Die Veröffentlichung erfolgt nach dem Merge über den Main-Workflow; verfügbare Downloads stehen in den [Releases](https://github.com/YoungJibbit95/Win11-Cleaner/releases). |
+
+Die Benutzerabläufe stehen im [Benutzerhandbuch](user-guide.md), die Änderungen
+in [Version 2.0.0](../CHANGELOG.md) und der nachvollziehbare Veröffentlichungsablauf
+in [Releases erstellen](releasing.md). Der vierte Schritt gilt erst mit grüner
+Verifikation und geprüftem herunterladbarem Paket als abgeschlossen.
+
 ## Schritt 1: Native, lesende Grundlage
 
 - .NET 10, WPF, getrennter plattformneutraler Kern und Windows-Adapter.

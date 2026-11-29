@@ -1,5 +1,14 @@
 # Änderungsprotokoll
 
+## 2.2.0
+
+- GPU-Temperatur: einmalige, schreibgeschützte Abfrage der vom vorhandenen Windows-Grafiktreiber gemeldeten Haupttemperatur je physischem Grafikadapter. Keine zusätzlichen Treiber oder Bibliotheken.
+- Fehlende oder unplausible Werte bleiben leer; Abfragezeit, Hardwarekennung und Quelle werden angezeigt. Keine automatische Abfrage, keine CPU-/Hotspot-Schätzung.
+- Asynchrone Abfrage mit sichtbarem Zeitlimit; keine parallelen Sensorabfragen und keine verspätete Übernahme alter Werte.
+- Native Integrations- und UI-Tests für Einheiten, ABI, Adapterfilter, nicht verfügbare Daten, Zeitlimit und ausdrücklich ausgelöste Abfrage.
+
+Eine Sensorabfrage kann eine ruhende GPU kurz aufwecken. Keine Lüfter-, Takt-, Spannungs- oder Leistungssteuerung. Keine Temperatur- oder FPS-Gewinne behauptet.
+
 ## 2.1.0
 
 - Systemlast: Suche nach Prozessname oder exakter PID, sichtbare Trefferzahl und numerisch sortierbare CPU-/RAM-Spalten.

@@ -46,6 +46,7 @@ internal static class SmokeTest
                 }
             }
             checks.Add("PASS: all seven pages rendered at window sizes 1280x840 and 1000x700.");
+            await CheckGpuAsync(window, output, checks, captures);
             await CheckProcessesAsync(window, output, checks, captures);
             await CheckProfilesAsync(window, output, checks, captures);
             await CheckStartupAsync(window, output, checks, captures);
@@ -56,13 +57,74 @@ internal static class SmokeTest
             var errors = bindingLog.ToString();
             if (!string.IsNullOrWhiteSpace(errors)) throw new InvalidOperationException("WPF binding errors:\n" + errors);
             checks.Add("PASS: no WPF binding errors during navigation, profile selection, startup selection or dialog rendering.");
-            checks.Add("DATA: page overview captures use live read-only Windows counters and registrations. Supplemental profile result text and review rows are explicitly labeled UI tests.");
+            checks.Add("DATA: page overview captures use live read-only Windows counters and registrations. Supplemental GPU, process, profile and review rows are explicitly labeled UI tests; the UI smoke does not query native GPU drivers.");
             checks.Add("SAFETY: no cleanup, profile application, profile recovery, startup mutation, command execution or other system change performed.");
             checks.Add("CAPTURES: actual client content at 96 DPI; native window borders are excluded. The dropdown image includes its real popup visual.");
             await File.WriteAllTextAsync(Path.Combine(output, "smoke-result.txt"),
                 string.Join(Environment.NewLine, checks.Concat(captures)) + Environment.NewLine);
         }
         finally { PresentationTraceSources.DataBindingSource.Listeners.Remove(listener); }
+    }
+
+    private static async Task CheckGpuAsync(MainWindow window, string output, List<string> checks, List<string> captures)
+    {
+        window.SelectPage("overview");
+        var model = (MainViewModel)window.DataContext;
+        var page = (ScrollViewer)window.FindName("OverviewPage");
+        var button = (Button)window.FindName("ReadGpuButton");
+        var panel = (Border)window.FindName("GpuTemperaturePanel");
+        panel.BringIntoView();
+        await RenderAsync(window);
+        if (!button.IsEnabled || model.GpuRows.Count != 0 || !model.GpuStatus.StartsWith("Noch nicht abgefragt", StringComparison.Ordinal))
+            throw new InvalidOperationException("GPU sensors must not be queried automatically.");
+        await CaptureClientAsync(window, output, "gpu-before-query-1000.png", captures);
+        var completion = new TaskCompletionSource<GpuTemperatureSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending = window.ReadGpuTemperaturesAsync(() => completion.Task.GetAwaiter().GetResult());
+        try
+        {
+            await RenderAsync(window);
+            if (button.IsEnabled || !model.GpuReading || model.GpuRows.Count != 0)
+                throw new InvalidOperationException("A pending driver query must disable duplicate requests and clear old values.");
+            var duplicateCalled = false;
+            await window.ReadGpuTemperaturesAsync(() => { duplicateCalled = true; return new(DateTimeOffset.Now, [], "UI-Test"); });
+            if (duplicateCalled) throw new InvalidOperationException("Duplicate GPU read was allowed.");
+            completion.SetResult(new(DateTimeOffset.Now,
+                [new("ui-test:1", "UI-Test · GPU A", 42.5, "UI-Test · simulierte Anzeige"),
+                 new("ui-test:2", "UI-Test · GPU B", null, "UI-Test · nicht verfügbar")],
+                "UI-Test · keine echte Sensormessung"));
+            await pending;
+            panel.BringIntoView();
+            await RenderAsync(window);
+            if (!button.IsEnabled || model.GpuRows.Count != 2 || model.GpuRows[0].Temperature != "42,5 °C"
+                || model.GpuRows[1].Temperature != "—" || !model.GpuStatus.StartsWith("Letzte Abfrage:", StringComparison.Ordinal))
+                throw new InvalidOperationException("GPU temperature formatting or read-only result state is wrong.");
+            await CaptureClientAsync(window, output, "gpu-results-1000.png", captures);
+            await window.ReadGpuTemperaturesAsync(() => new(DateTimeOffset.Now, [], "UI-Test · keine unterstützten Sensoren"));
+            if (model.GpuRows.Count != 0 || !model.GpuStatus.Contains("keine unterstützten Sensoren", StringComparison.Ordinal))
+                throw new InvalidOperationException("An unsupported query must remove old GPU temperatures.");
+
+            var slow = new TaskCompletionSource<GpuTemperatureSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var timed = window.ReadGpuTemperaturesAsync(() => slow.Task.GetAwaiter().GetResult(), TimeSpan.FromMilliseconds(10));
+            try
+            {
+                await Task.Delay(100);
+                await RenderAsync(window);
+                if (button.IsEnabled || !model.GpuStatus.Contains("Zeitlimit erreicht", StringComparison.Ordinal))
+                    throw new InvalidOperationException("Timeout must be visible while a native call is still outstanding.");
+                slow.TrySetResult(new(DateTimeOffset.Now, [new("late", "UI-Test · verspätet", 60, "UI-Test")], "UI-Test"));
+                await timed;
+                if (!button.IsEnabled || model.GpuRows.Count != 0 || !model.GpuStatus.Contains("Zeitlimit erreicht", StringComparison.Ordinal))
+                    throw new InvalidOperationException("A late result must be discarded; retry becomes available only after completion.");
+            }
+            finally { slow.TrySetResult(new(DateTimeOffset.Now, [], "UI-Test")); }
+            checks.Add("PASS: GPU query is opt-in; duplicate requests are blocked, missing and timed-out data clear prior readings, late results are discarded. German Celsius formatting and UI-Test fixtures rendered.");
+        }
+        finally
+        {
+            completion.TrySetResult(new(DateTimeOffset.Now, [], "UI-Test"));
+            model.ClearGpuReadings("Noch nicht abgefragt. Keine automatische Sensorabfrage.");
+            page.ScrollToTop();
+        }
     }
 
     private static async Task CheckProcessesAsync(MainWindow window, string output, List<string> checks, List<string> captures)

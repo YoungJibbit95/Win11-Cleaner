@@ -96,3 +96,19 @@ Auswahl bei wechselnder Last, Prozessende und PID-Wiederverwendung sowie
 Eigenlast aus der Live-Messung. Bestehende Kern-, Integrations- und Paketprüfungen
 müssen erfolgreich bleiben. Ein tatsächlicher Geschwindigkeitsvergleich mit
 Version 2.0.0 auf Nutzerhardware bleibt ein separater Benchmark.
+
+## Fortsetzung: GPU-Temperatur auf Anfrage (Version 2.2.0)
+
+Plan vor Umsetzung: die vorhandene Windows-WDDM-Schnittstelle verwenden, keine
+zusätzlichen Sensortreiber, keine Ausführung von Hilfsprogrammen, keine periodischen
+GPU-Abfragen. Physische Adapter eindeutig beschriften, Treiberwerte nur als
+Haupttemperatur in Celsius anzeigen, unbekannte Werte nicht ersetzen. Keine
+Verwechslung mit CPU-Package, Hotspot oder GPU-Nummern im Task-Manager. Bestehende
+Unslop-Gestaltung mit einer ruhigen Messwertanzeige beibehalten. Timeout sichtbar
+machen, keine parallelen oder verspäteten Abfragen.
+
+Abnahme: Windows-ABI, Einheiten und Adapterfilter testen, echte native Abfrage
+auch auf Hardware ohne verfügbare Sensoren, UI-Smoke mit klar beschrifteten
+Testdaten für Ergebnis, fehlende Werte, Doppelabfrage und Timeout. Bestehende
+Kern-, Integrations- und Paketprüfungen müssen erfolgreich bleiben. Verfügbarkeit
+und Genauigkeit auf realen Verbraucher-GPUs bleiben hardwareabhängig.

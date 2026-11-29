@@ -1,6 +1,6 @@
 # Win11 Cleaner verwenden
 
-Diese Anleitung beschreibt Version 2.1.0 für Windows 11 x64. Die App hilft dir,
+Diese Anleitung beschreibt Version 2.2.0 für Windows 11 x64. Die App hilft dir,
 alte Benutzerdateien gezielt zu entfernen und unterstützte Hintergrundprogramme
 bewusst anzupassen. Für die Bedienung sind keine Administratorrechte nötig.
 
@@ -11,8 +11,8 @@ Lade die Dateien von den
 
 | Download | Voraussetzung |
 | --- | --- |
-| **`Win11Cleaner-2.1.0-win-x64-portable.zip`** | Empfohlen. Die benötigte Laufzeit ist enthalten; die App wird nicht installiert. |
-| `Win11Cleaner-2.1.0-win-x64-framework-dependent.zip` | Die .NET 10 Desktop Runtime für Windows x64 muss installiert sein. |
+| **`Win11Cleaner-2.2.0-win-x64-portable.zip`** | Empfohlen. Die benötigte Laufzeit ist enthalten; die App wird nicht installiert. |
+| `Win11Cleaner-2.2.0-win-x64-framework-dependent.zip` | Die .NET 10 Desktop Runtime für Windows x64 muss installiert sein. |
 
 Für das zweite Paket findest du auf der
 [offiziellen .NET-Downloadseite](https://dotnet.microsoft.com/download/dotnet/10.0)
@@ -26,7 +26,7 @@ Lade auch `SHA256SUMS.txt` aus demselben Release herunter. Öffne PowerShell
 im Downloadordner und berechne die Prüfsumme deines ZIPs, zum Beispiel:
 
 ```powershell
-Get-FileHash ".\Win11Cleaner-2.1.0-win-x64-portable.zip" -Algorithm SHA256
+Get-FileHash ".\Win11Cleaner-2.2.0-win-x64-portable.zip" -Algorithm SHA256
 ```
 
 Vergleiche den vollständigen Wert in der Spalte `Hash` mit dem Eintrag für genau
@@ -133,6 +133,28 @@ Die ausgewiesene Datenmenge ist die Summe logischer Dateigrößen. Kompression,
 Dateisystemverwaltung und gleichzeitig arbeitende Programme können erklären,
 warum der freie Platz auf dem Laufwerk nicht exakt um diesen Betrag steigt.
 
+## GPU-Temperatur prüfen
+
+In der **Übersicht** unten **Temperatur abfragen** wählen. Die Anwendung liest
+einmalig über die vorhandene Windows-Grafiktreiberschnittstelle D3DKMT den
+Haupttemperaturwert geeigneter physischer Grafikadapter. Keine automatische
+Abfrage im Hintergrund, keine zusätzlichen Treiber und keine höheren Rechte
+erforderlich, soweit der vorhandene Treiber den Wert freigibt.
+
+- Die Hardwarekennung enthält, wenn verfügbar, Hersteller und PCI-Geräte-ID,
+  sowie die Windows-Adapterkennung (LUID) und den physischen Index. Sie ist
+  keine Zuordnung zur GPU-Nummer im Task-Manager und kann sich beim Neustart ändern.
+- „—“ bedeutet nicht verfügbar. Null und offensichtlich unplausible Werte werden
+  bewusst verworfen. Ein Treiber kann auch einen älteren oder ungenauen Wert liefern.
+- Der angezeigte Zeitpunkt ist die Abfragezeit, nicht ein Zeitstempel des Sensors.
+  Für eine neue Momentaufnahme erneut abfragen. Eine Abfrage kann eine ruhende GPU
+  kurz aufwecken und damit selbst die Last beeinflussen.
+- Nach einem Zeitlimit werden keine alten Werte angezeigt. Erst wenn der noch
+  laufende Treiberaufruf endet, ist eine erneute Abfrage möglich. Die Oberfläche
+  bleibt währenddessen bedienbar.
+- CPU-Package, GPU-Hotspot, Lüfterdrehzahl und FPS werden nicht ermittelt.
+  Es gibt keine allgemeingültige Zieltemperatur oder automatische Temperaturregelung.
+
 ## Systemlast verstehen
 
 **Übersicht** zeigt die gemessene CPU-Auslastung, belegten Arbeitsspeicher und das
@@ -226,7 +248,7 @@ Ein gleichzeitiger Download, Spielstart oder Windows-Update kann den Vergleich
 stärker beeinflussen als das Profil. Die Anzeige ist eine Beobachtung und kein
 Nachweis, dass das Tool einen bestimmten Leistungsgewinn verursacht hat. Bei zu
 wenigen, unterbrochenen oder veralteten Messwerten wird kein vollständiger
-Vergleich ausgegeben. FPS und Temperaturen werden nicht gemessen.
+Vergleich ausgegeben. FPS werden nicht gemessen. Die separate GPU-Temperaturabfrage gehört nicht zum CPU-Vergleich.
 
 ## Autostart verwalten
 
@@ -336,7 +358,7 @@ durch das Tool zurückgeholt werden.
 | **Kein unterstütztes Hintergrundprogramm gefunden** | Keines der Programme aus dem engen Katalog ist gerade passend verfügbar. Es besteht kein Handlungsbedarf. |
 | Eine Schaltfläche ist ausgegraut | Es fehlt eine geeignete Auswahl, eine Aktion läuft oder eine Wiederherstellung ist noch offen. Lies den Status der jeweiligen Seite. |
 | **Verlauf oder Sicherung beschädigt** | Die App bewahrt die vorhandene Datei. Sichere sie bei Bedarf für eine Fehlersuche und melde den genauen Fehler; lösche offene Originalwerte nicht als schnellen Ersatz für eine Wiederherstellung. |
-| **Temperaturmessung: Nicht verfügbar** | Diese Version liest keine Temperatursensoren aus. Es werden keine Werte geschätzt. |
+| **GPU-Temperatur: Nicht verfügbar** | Der vorhandene Treiber stellt keinen geeigneten Sensorwert bereit. Software- und virtuelle Adapter werden ausgeschlossen. Keine fehlenden Werte geschätzt; CPU-Package und Hotspot sind nicht verfügbar. |
 | Die App fragt nach .NET | Installiere für das framework-dependent Paket die .NET 10 Desktop Runtime x64 oder nutze das portable Paket mit enthaltener Laufzeit. |
 | Die App ist bereits geöffnet | Verwende die vorhandene Instanz; sie kann auch in einer anderen Windows-Anmeldesitzung desselben Kontos laufen. |
 

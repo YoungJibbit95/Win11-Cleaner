@@ -48,7 +48,7 @@ public partial class App : Application
         if (!SystemParameters.HighContrast) return;
         foreach (var key in new[] { "WindowBrush", "SidebarBrush", "SurfaceBrush", "RaisedBrush" }) Resources[key] = SystemColors.WindowBrush;
         foreach (var key in new[] { "TextBrush", "SecondaryTextBrush", "MutedTextBrush" }) Resources[key] = SystemColors.WindowTextBrush;
-        Resources["SelectionBrush"] = SystemColors.HighlightBrush;
+        Resources["SelectionBrush"] = SystemColors.WindowBrush;
         Resources["BorderBrush"] = SystemColors.WindowTextBrush;
         Resources["AccentBrush"] = SystemColors.HighlightBrush;
         Resources["ButtonBrush"] = SystemColors.ControlBrush;

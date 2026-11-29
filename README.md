@@ -3,11 +3,11 @@
 Eine native Windows-Anwendung für verständliche Speicherbereinigung und weniger
 vermeidbare Hintergrundlast beim Gaming und am Desktop.
 
-## V2: erste native Grundlage
+## V2: native Analyse und kontrollierte Bereinigung
 
-Der erste Umbau-Schritt ersetzt die bisherige Python-Konsole durch **C# / .NET 10
+Der Umbau ersetzt die bisherige Python-Konsole durch **C# / .NET 10
 und WPF**. Die Anwendung arbeitet als normaler Benutzer und installiert keinen
-Hintergrunddienst. Die lesende Grundlage bietet:
+Hintergrunddienst. Die Anwendung bietet:
 
 - eine deutsche Oberfläche mit Übersicht, Speicheranalyse und Systemlast;
 - abbrechbare Analyse alter temporärer Dateien und alter Fehlerberichte;
@@ -15,9 +15,17 @@ Hintergrunddienst. Die lesende Grundlage bietet:
 - reale CPU-/RAM-/Laufwerkswerte und nach CPU sortierte Prozesse;
 - gedrosselte Messungen, die beim Minimieren pausieren;
 - Tastaturfokus, native Fensterbedienung und Unterstützung für Systemkontrast.
+- gezielte Kategorieauswahl, erneut geprüfte Dateivorschau und ausdrücklich
+  bestätigte Einzeldatei-Bereinigung;
+- einen lokalen Verlauf mit tatsächlichen Ergebnissen und optionalem JSON-Export.
 
-In diesem ersten Schritt erfolgt **keine Löschung und keine Systemänderung**.
-Kontrollierte Bereinigung, Verlauf und reversible Leistungsfunktionen folgen
+Eine Analyse verändert keine Dateien. Über **Auswahl prüfen** öffnest du die
+konkrete Löschvorschau. Erst nach ausdrücklicher Zustimmung werden die dort
+aufgelisteten Dateien endgültig gelöscht; es gibt dafür keine Rückgängig-Funktion.
+Gesperrte, geänderte oder neu erstellte Dateien werden übersprungen. Die
+automatische Bereinigung ist auf lokale NTFS-Laufwerke begrenzt.
+
+Reversible Leistungsfunktionen und die fertigen Auslieferungspakete folgen
 in getrennten, geprüften PRs. Der vollständige Ablauf steht im
 [Umsetzungsplan](docs/implementation-plan.md).
 
@@ -62,6 +70,7 @@ Die Bilder werden als GitHub-Actions-Artefakt bereitgestellt.
 ## Aufbau und Gestaltung
 
 - [Architektur und Windows-APIs](docs/architecture.md)
+- [Sicherheitsmodell und Grenzen der Bereinigung](docs/safety-model.md)
 - [Unslop-Designrichtung](docs/design.md)
 - [Schrittweise Umsetzung und Abnahmekriterien](docs/implementation-plan.md)
 - [Anerkennung externer Quellen](THIRD_PARTY_NOTICES.md)

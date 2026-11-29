@@ -85,14 +85,32 @@ Anwendung bei aktiviertem Windows-Kontrastmodus die Palette zentral durch
 Systemfarben ersetzen. Fokus, Auswahl und Text dürfen dabei nicht allein
 durch eine Farbnuance vermittelt werden.
 
-## Funktionsumfang des ersten Schritts
+## Funktionsumfang nach dem zweiten Schritt
 
-Die Navigation enthält nur vier funktionierende Bereiche: Übersicht,
-Speicher, Systemlast und Informationen. Die Speicheransicht ist eine
-schreibgeschützte Analyse mit Kategorie- und Dateivorschau. Die
-Systemlastansicht bietet echte Messwerte und den Einstieg in den
-Windows-Task-Manager. Es gibt keine vorgetäuschten Bereinigungs-,
-Gaming- oder Autostart-Schalter.
+Die Navigation enthält Übersicht, Speicher, Systemlast, Verlauf und
+Informationen. Die Systemlastansicht bietet echte Messwerte und den
+Einstieg in den Windows-Task-Manager. Die Anwendung zeigt nur bereits
+implementierte Aktionen.
+
+Die Speicheransicht trennt die schreibgeschützte Analyse, die bewusste
+Auswahl von Bereichen und die Bestätigung des konkreten Löschplans.
+Checkboxen sind anfangs nicht ausgewählt. Die Zeilenauswahl zeigt die
+Dateivorschau; erst ein gesetzter Haken wählt einen Bereich zur
+Bereinigung aus. Hinweise zur Analyse lassen sich separat aufklappen.
+
+Der native Bestätigungsdialog zeigt Dateiliste, Umfang, ausgeschlossene
+Dateien und Ablaufzeit des Plans. Der Hinweis auf **endgültiges Löschen
+ohne Papierkorb** bleibt sichtbar. Der Nutzer muss eine anfangs leere
+Bestätigung selbst setzen. Der Löschbutton ist vorher deaktiviert und
+niemals die Standardaktion für die Eingabetaste. Abbrechen und Escape
+schließen den Dialog ohne Zustimmung. Eine Wiederherstellung gelöschter
+Dateien wird nicht versprochen.
+
+Der Verlauf zeigt sowohl das Gesamtergebnis als auch Ergebnisse einzelner
+Dateien und erlaubt einen Berichtsexport. Logische Dateigrößen werden
+ausdrücklich von tatsächlich zusätzlich verfügbarem Laufwerksspeicher
+unterschieden. Übersprungene oder inzwischen geänderte Dateien dürfen
+nicht als erfolgreich gelöscht dargestellt werden.
 
 ## Prüfung unter Windows
 

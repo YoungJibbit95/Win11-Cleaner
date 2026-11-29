@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -10,6 +12,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Win11Cleaner.Windows.Startup;
+using Win11Cleaner.Windows.Monitoring;
 
 namespace Win11Cleaner.App;
 
@@ -43,6 +46,7 @@ internal static class SmokeTest
                 }
             }
             checks.Add("PASS: all seven pages rendered at window sizes 1280x840 and 1000x700.");
+            await CheckProcessesAsync(window, output, checks, captures);
             await CheckProfilesAsync(window, output, checks, captures);
             await CheckStartupAsync(window, output, checks, captures);
             await CheckReviewDialogsAsync(window, output, captures);
@@ -59,6 +63,94 @@ internal static class SmokeTest
                 string.Join(Environment.NewLine, checks.Concat(captures)) + Environment.NewLine);
         }
         finally { PresentationTraceSources.DataBindingSource.Listeners.Remove(listener); }
+    }
+
+    private static async Task CheckProcessesAsync(MainWindow window, string output, List<string> checks, List<string> captures)
+    {
+        window.SelectPage("processes");
+        await window.RefreshMetricsAsync();
+        await RenderAsync(window);
+        var model = (MainViewModel)window.DataContext;
+        var grid = (DataGrid)window.FindName("ProcessGrid");
+        var search = (TextBox)window.FindName("ProcessSearchBox");
+        var original = model.ProcessView.Cast<ProcessViewModel>().Select(row => row.Snapshot).ToArray();
+        if (!original.Any(row => row.Pid == Environment.ProcessId) || !model.ProcessSelfText.Contains("Working Set", StringComparison.Ordinal))
+            throw new InvalidOperationException("The live process inventory must expose its own measured working set.");
+        if (grid.Columns[2].SortMemberPath != nameof(ProcessViewModel.CpuSortValue)
+            || grid.Columns[3].SortMemberPath != nameof(ProcessViewModel.WorkingSetBytes))
+            throw new InvalidOperationException("CPU and RAM columns must sort numeric counters, not formatted strings.");
+
+        void Search(string text)
+        {
+            search.SetCurrentValue(TextBox.TextProperty, text);
+            search.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
+        }
+
+        try
+        {
+            Search(Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
+            await RenderAsync(window);
+            if (!model.ProcessView.Cast<ProcessViewModel>().Any(row => row.Pid == Environment.ProcessId))
+                throw new InvalidOperationException("Searching the actual cleaner PID must keep its live row.");
+            await CaptureClientAsync(window, output, "processes-search-1000.png", captures);
+            Search("");
+
+            // Inert in-memory rows exercise changing measurements, identity reuse,
+            // sorting and filtering without touching the live process monitor.
+            var first = new ProcessSnapshot(1000001, DateTime.UnixEpoch, "UI-Test Alpha", 9, 100, false);
+            var second = new ProcessSnapshot(1000002, DateTime.UnixEpoch, "UI-Test Beta", 12, 20, false);
+            var unknown = new ProcessSnapshot(1000003, DateTime.UnixEpoch, "UI-Test Unknown", null, 40, false);
+            model.ShowProcesses([first, second, unknown]);
+            await RenderAsync(window);
+            var selected = model.ProcessView.Cast<ProcessViewModel>().Single(row => row.Pid == first.Pid);
+            grid.SetCurrentValue(Selector.SelectedItemProperty, selected);
+            await RenderAsync(window);
+            model.ShowProcesses([first with { CpuPercent = 15 }, second, unknown]);
+            await RenderAsync(window);
+            var sorted = model.ProcessView.Cast<ProcessViewModel>().ToArray();
+            if (sorted.Length != 3 || !ReferenceEquals(sorted[0], selected) || sorted[2].Pid != unknown.Pid
+                || !ReferenceEquals(grid.SelectedItem, selected))
+                throw new InvalidOperationException("A surviving selected process must retain its row while numeric CPU sorting updates.");
+            Search("beta");
+            await RenderAsync(window);
+            if (model.ProcessView.Cast<ProcessViewModel>().Single().Pid != second.Pid)
+                throw new InvalidOperationException("Case-insensitive process-name filtering failed.");
+            Search("1000003");
+            await RenderAsync(window);
+            if (model.ProcessView.Cast<ProcessViewModel>().Single().Pid != unknown.Pid)
+                throw new InvalidOperationException("Exact PID filtering failed.");
+            Search("no-such-ui-test-process");
+            await RenderAsync(window);
+            if (model.ProcessView.Cast<ProcessViewModel>().Any())
+                throw new InvalidOperationException("A search with no matches must not show unrelated rows.");
+            Search("");
+            using (model.ProcessView.DeferRefresh())
+            {
+                model.ProcessView.SortDescriptions.Clear();
+                model.ProcessView.SortDescriptions.Add(new(nameof(ProcessViewModel.WorkingSetBytes), ListSortDirection.Ascending));
+            }
+            await RenderAsync(window);
+            if (!model.ProcessView.Cast<ProcessViewModel>().Select(row => row.Pid)
+                .SequenceEqual(new[] { second.Pid, unknown.Pid, first.Pid }))
+                throw new InvalidOperationException("RAM sorting must use byte counts.");
+            model.ShowProcesses([first with { StartTimeUtc = first.StartTimeUtc.AddSeconds(1) }, second]);
+            await RenderAsync(window);
+            if (model.ProcessView.Cast<ProcessViewModel>().Any(row => ReferenceEquals(row, selected) || row.Pid == unknown.Pid))
+                throw new InvalidOperationException("Exited processes and reused PIDs must not keep old row identities.");
+            checks.Add("PASS: process-name and PID search, no-match state, numeric CPU/RAM sorting, stable selected row, exited process removal and reused PID isolation. Live cleaner working set is displayed without extra process enumeration.");
+        }
+        finally
+        {
+            Search("");
+            using (model.ProcessView.DeferRefresh())
+            {
+                model.ProcessView.SortDescriptions.Clear();
+                model.ProcessView.SortDescriptions.Add(new(nameof(ProcessViewModel.CpuSortValue), ListSortDirection.Descending));
+                model.ProcessView.SortDescriptions.Add(new(nameof(ProcessViewModel.WorkingSetBytes), ListSortDirection.Descending));
+                model.ProcessView.SortDescriptions.Add(new(nameof(ProcessViewModel.Pid), ListSortDirection.Ascending));
+            }
+            model.ShowProcesses(original);
+        }
     }
 
     private static async Task CheckProfilesAsync(MainWindow window, string output, List<string> checks, List<string> captures)

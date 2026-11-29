@@ -103,7 +103,7 @@ public partial class MainWindow : Window
             if (_lifetime.IsCancellationRequested) return;
             _model.ShowSystem(snapshot.Item1);
             ObserveCpu(snapshot.Item1.MeasuredAt, snapshot.Item1.CpuObservation);
-            if (snapshot.Item2 is not null)
+            if (snapshot.Item2 is not null && _page == "processes" && WindowState != WindowState.Minimized && !_resetProcesses)
             {
                 _model.ShowProcesses(snapshot.Item2);
                 _model.ProcessStatus = _processes.Error ?? $"{snapshot.Item2.Count} Prozesse · {_processes.SkippedProcesses} geschützt oder nicht verfügbar · gemessen {_processes.MeasuredAt?.LocalDateTime:HH:mm:ss}";

@@ -1,5 +1,14 @@
 # Änderungsprotokoll
 
+## 2.1.0
+
+- Systemlast: Suche nach Prozessname oder exakter PID, sichtbare Trefferzahl und numerisch sortierbare CPU-/RAM-Spalten.
+- Wiederverwendete Prozesszeilen: laufende Messungen aktualisieren die Werte bestehender Prozessinstanzen statt die gesamte Tabelle neu aufzubauen; beendete Prozesse und wiederverwendete PIDs werden getrennt behandelt.
+- Sichtbare Eigenlast des Cleaners (CPU und Working Set) aus derselben Prozessmessung, ohne zusätzliche Prozessabfrage.
+- Neue UI-Regressionsprüfung für Suche, numerische Sortierung, Auswahl und Prozessidentität.
+
+Keine neuen Systemeingriffe. Keine Lüftersteuerung, Energieplanwechsel oder garantierten Leistungsgewinne.
+
 ## 2.0.0
 
 Vollständiger Umbau von der bisherigen Python-Konsole zu einer nativen

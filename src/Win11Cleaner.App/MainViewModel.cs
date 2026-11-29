@@ -64,14 +64,6 @@ public sealed record CandidateViewModel(CleanupCandidate Candidate)
     public string ModifiedText => Candidate.LastWriteTimeUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm");
 }
 
-public sealed record ProcessViewModel(ProcessSnapshot Snapshot)
-{
-    public int Pid => Snapshot.Pid;
-    public string Name => Snapshot.Name;
-    public string CpuText => DisplayFormat.Percent(Snapshot.CpuPercent);
-    public string MemoryText => DisplayFormat.Bytes(Snapshot.WorkingSetBytes);
-}
-
 public sealed record HistoryViewModel(HistoryEntry Entry)
 {
     public string When => Entry.StartedAt.LocalDateTime.ToString("dd.MM.yyyy HH:mm");
@@ -121,7 +113,6 @@ public sealed partial class MainViewModel : ObservableObject
     }
     public ObservableCollection<CategoryViewModel> Categories { get; } = [];
     public IReadOnlyList<CandidateViewModel> Files { get; private set; } = [];
-    public ObservableCollection<ProcessViewModel> Processes { get; } = [];
     public ObservableCollection<HistoryViewModel> History { get; } = [];
     public IReadOnlyList<HistoryDetail> HistoryDetails => SelectedHistory?.Entry.Details ?? [];
     public HistoryViewModel? SelectedHistory
@@ -137,6 +128,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public MainViewModel(IEnumerable<CleanupTarget> targets)
     {
+        ProcessView = CreateProcessView();
         foreach (var target in targets)
         {
             var category = new CategoryViewModel(target);
@@ -178,12 +170,6 @@ public sealed partial class MainViewModel : ObservableObject
         Changed(nameof(ScanSummary)); Changed(nameof(ScanDetail));
         RefreshFiles();
         SelectionChanged();
-    }
-
-    public void ShowProcesses(IReadOnlyList<ProcessSnapshot> snapshots)
-    {
-        Processes.Clear();
-        foreach (var process in snapshots.OrderByDescending(item => item.CpuPercent ?? -1).ThenByDescending(item => item.WorkingSetBytes)) Processes.Add(new(process));
     }
 
     private void RefreshFiles()

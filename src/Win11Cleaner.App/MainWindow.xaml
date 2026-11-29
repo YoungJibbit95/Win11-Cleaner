@@ -353,6 +353,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
@@ -360,27 +361,46 @@
                         <TextBlock Text="Systemlast verstehen" Style="{StaticResource PageTitle}" />
                         <TextBlock Text="Laufende Programme und ihre gemessene Auslastung" Style="{StaticResource SecondaryText}" />
                     </StackPanel>
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,20">
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
                         <Button Content="_Aktualisieren" Click="RefreshProcesses_Click" IsEnabled="{Binding CanScan}"
                                 Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
                                 AutomationProperties.Name="Prozessliste aktualisieren" />
                         <Button Content="Task-Manager öffnen" Click="OpenTaskManager_Click" />
                     </StackPanel>
-                    <DataGrid x:Name="ProcessGrid" Grid.Row="2" ItemsSource="{Binding Processes}"
+                    <Grid Grid.Row="2" Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock x:Name="ProcessSearchLabel" Text="Nach Prozessname oder PID suchen" Style="{StaticResource MetaText}" Margin="0,0,0,4" />
+                            <TextBox x:Name="ProcessSearchBox" Text="{Binding ProcessSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=180}"
+                                     MaxLength="128" MinHeight="36" Padding="10,6" VerticalContentAlignment="Center"
+                                     Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextBrush}"
+                                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                     CaretBrush="{DynamicResource AccentBrush}" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                     AutomationProperties.LabeledBy="{Binding ElementName=ProcessSearchLabel}" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding ProcessVisibleText}" Style="{StaticResource MetaText}"
+                                   VerticalAlignment="Bottom" Margin="0,0,0,8" />
+                    </Grid>
+                    <DataGrid x:Name="ProcessGrid" Grid.Row="3" ItemsSource="{Binding ProcessView}"
                               AutomationProperties.Name="Laufende Prozesse mit CPU- und Speicherverbrauch">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Prozess" Binding="{Binding Name}" Width="*" MinWidth="160"
                                                 ElementStyle="{StaticResource TableText}" />
                             <DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="88"
                                                 ElementStyle="{StaticResource TableNumber}" HeaderStyle="{StaticResource RightHeader}" />
-                            <DataGridTextColumn Header="CPU" Binding="{Binding CpuText}" Width="104"
-                                                ElementStyle="{StaticResource TableNumber}" HeaderStyle="{StaticResource RightHeader}" CanUserSort="False" />
-                            <DataGridTextColumn Header="Arbeitsspeicher" Binding="{Binding MemoryText}" Width="152"
-                                                ElementStyle="{StaticResource TableNumber}" HeaderStyle="{StaticResource RightHeader}" CanUserSort="False" />
+                            <DataGridTextColumn Header="CPU" Binding="{Binding CpuText}" Width="104" SortMemberPath="CpuSortValue" SortDirection="Descending"
+                                                ElementStyle="{StaticResource TableNumber}" HeaderStyle="{StaticResource RightHeader}" />
+                            <DataGridTextColumn Header="Arbeitsspeicher" Binding="{Binding MemoryText}" Width="152" SortMemberPath="WorkingSetBytes"
+                                                ElementStyle="{StaticResource TableNumber}" HeaderStyle="{StaticResource RightHeader}" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <TextBlock Grid.Row="3" Text="{Binding ProcessStatus}"
-                               Style="{StaticResource MetaText}" Margin="0,16,0,0" />
+                    <StackPanel Grid.Row="4" Margin="0,12,0,0">
+                        <TextBlock Text="{Binding ProcessSelfText}" Style="{StaticResource SecondaryText}" />
+                        <TextBlock Text="{Binding ProcessStatus}" Style="{StaticResource MetaText}" Margin="0,4,0,0" />
+                    </StackPanel>
                 </Grid>
 
                 <ScrollViewer x:Name="ProfilesPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"

@@ -10,10 +10,10 @@ Die Anwendung steuert keine Lüfter und verändert keine Lüfterkurven.
 Öffne die [offiziellen Releases](https://github.com/YoungJibbit95/Win11-Cleaner/releases/latest)
 und wähle das passende Paket für **Windows 11 x64**:
 
-| Paket für Version 2.0.0 | Für wen? |
+| Paket für Version 2.1.0 | Für wen? |
 | --- | --- |
-| `Win11Cleaner-2.0.0-win-x64-portable.zip` | Empfohlen. Enthält die benötigte .NET-Laufzeit; keine Installation der App oder einer zusätzlichen Runtime erforderlich. |
-| `Win11Cleaner-2.0.0-win-x64-framework-dependent.zip` | Kleinerer Download, wenn die [.NET 10 Desktop Runtime für Windows x64](https://dotnet.microsoft.com/download/dotnet/10.0) bereits installiert ist. |
+| `Win11Cleaner-2.1.0-win-x64-portable.zip` | Empfohlen. Enthält die benötigte .NET-Laufzeit; keine Installation der App oder einer zusätzlichen Runtime erforderlich. |
+| `Win11Cleaner-2.1.0-win-x64-framework-dependent.zip` | Kleinerer Download, wenn die [.NET 10 Desktop Runtime für Windows x64](https://dotnet.microsoft.com/download/dotnet/10.0) bereits installiert ist. |
 
 1. Lade das ZIP und `SHA256SUMS.txt` aus demselben Release.
 2. Prüfe die Datei wie im [Benutzerhandbuch](docs/user-guide.md#download-prüfen) beschrieben.
@@ -32,7 +32,7 @@ beim Start warnen, deshalb prüfe die offizielle Releasequelle und die Prüfsumm
 
 | Bereich | Funktion und Wirkung |
 | --- | --- |
-| **Übersicht und Systemlast** | Reale CPU-, RAM- und Laufwerkswerte sowie laufende Prozesse mit gemessener CPU-Last. |
+| **Übersicht und Systemlast** | Reale CPU-, RAM- und Laufwerkswerte; laufende Prozesse mit Suche, numerischer CPU-/RAM-Sortierung und gemessener Eigenlast des Cleaners. |
 | **Speicher** | Ältere temporäre Benutzerdateien, archivierte Fehlerberichte und Absturzabbilder analysieren, in der Vorschau prüfen und gezielt löschen. |
 | **Gaming & Desktop** | Ausdrücklich ausgewählten, unterstützten Hintergrundprogrammen Windows-EcoQoS zuweisen. Gaming senkt zusätzlich deren normale CPU-Priorität auf „Unter normal“. |
 | **Autostart** | Unterstützte Run-Einträge des eigenen Benutzerkontos sichern, entfernen und ohne Überschreiben fremder Änderungen wiederherstellen. |
@@ -90,7 +90,7 @@ CPU-Vergleich bleiben dann so lange wie nötig aktiv. Daten werden lokal verarbe
 ## Anleitung und Projektinformationen
 
 - [Benutzerhandbuch: Bedienung, Wiederherstellung, Aktualisierung und Entfernen](docs/user-guide.md)
-- [Änderungen in Version 2.0.0](CHANGELOG.md)
+- [Änderungen in Version 2.1.0](CHANGELOG.md)
 - [Architektur und Windows-APIs](docs/architecture.md)
 - [Sicherheitsmodell der Bereinigung](docs/safety-model.md)
 - [Profile, Autostart und Wiederherstellung](docs/performance-and-recovery.md)

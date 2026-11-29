@@ -1,6 +1,6 @@
 # Win11 Cleaner verwenden
 
-Diese Anleitung beschreibt Version 2.0.0 für Windows 11 x64. Die App hilft dir,
+Diese Anleitung beschreibt Version 2.1.0 für Windows 11 x64. Die App hilft dir,
 alte Benutzerdateien gezielt zu entfernen und unterstützte Hintergrundprogramme
 bewusst anzupassen. Für die Bedienung sind keine Administratorrechte nötig.
 
@@ -11,8 +11,8 @@ Lade die Dateien von den
 
 | Download | Voraussetzung |
 | --- | --- |
-| **`Win11Cleaner-2.0.0-win-x64-portable.zip`** | Empfohlen. Die benötigte Laufzeit ist enthalten; die App wird nicht installiert. |
-| `Win11Cleaner-2.0.0-win-x64-framework-dependent.zip` | Die .NET 10 Desktop Runtime für Windows x64 muss installiert sein. |
+| **`Win11Cleaner-2.1.0-win-x64-portable.zip`** | Empfohlen. Die benötigte Laufzeit ist enthalten; die App wird nicht installiert. |
+| `Win11Cleaner-2.1.0-win-x64-framework-dependent.zip` | Die .NET 10 Desktop Runtime für Windows x64 muss installiert sein. |
 
 Für das zweite Paket findest du auf der
 [offiziellen .NET-Downloadseite](https://dotnet.microsoft.com/download/dotnet/10.0)
@@ -26,7 +26,7 @@ Lade auch `SHA256SUMS.txt` aus demselben Release herunter. Öffne PowerShell
 im Downloadordner und berechne die Prüfsumme deines ZIPs, zum Beispiel:
 
 ```powershell
-Get-FileHash ".\Win11Cleaner-2.0.0-win-x64-portable.zip" -Algorithm SHA256
+Get-FileHash ".\Win11Cleaner-2.1.0-win-x64-portable.zip" -Algorithm SHA256
 ```
 
 Vergleiche den vollständigen Wert in der Spalte `Hash` mit dem Eintrag für genau
@@ -139,6 +139,18 @@ warum der freie Platz auf dem Laufwerk nicht exakt um diesen Betrag steigt.
 Systemlaufwerk. **Systemlast** ergänzt Prozesswerte. Die CPU-Anteile beziehen
 sich auf die gesamte CPU; neu erfasste Prozesse brauchen zwei Messpunkte.
 Ein Strich oder „nicht verfügbar“ bedeutet einen fehlenden Messwert, nicht null Last.
+
+Suche über das Feld **Nach Prozessname oder PID suchen** nach einem Namensbestandteil
+oder einer exakten Prozessnummer. Die Trefferzahl bezieht sich nur auf die erfassten
+Prozesse. Die CPU- und Arbeitsspeicher-Spalten lassen sich über ihre Überschriften
+numerisch sortieren; fehlende CPU-Werte stehen bei absteigender Sortierung am Ende.
+Bestehende Zeilen werden bei einer neuen Messung aktualisiert statt ersetzt.
+Ein wiederverwendeter PID gehört zu einer neuen Prozessinstanz.
+
+**Win11 Cleaner selbst** zeigt CPU und Working Set des Tools aus derselben Messung.
+Das Working Set ist der aktuell im physischen Speicher befindliche Adressraum,
+einschließlich gegebenenfalls gemeinsam genutzter Seiten; es ist nicht der allein
+durch das Tool belegte RAM. Diese Anzeige ist kein Vorher-/Nachher-Benchmark.
 
 Die regulären Messungen laufen ungefähr alle drei Sekunden. Die Prozessliste
 wird auf der geöffneten Seite erfasst. Bei minimiertem Fenster pausiert die
